@@ -39,19 +39,19 @@
         <!-- 核心模块-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>ruoyi-framework</artifactId>
+            <artifactId>insu-framework</artifactId>
         </dependency>
 
         <!-- 定时任务-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>ruoyi-quartz</artifactId>
+            <artifactId>insu-quartz</artifactId>
         </dependency>
 
         <!-- 代码生成-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>ruoyi-generator</artifactId>
+            <artifactId>insu-generator</artifactId>
         </dependency>
 
     </dependencies>

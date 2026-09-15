@@ -56,7 +56,7 @@
         <!-- 系统模块-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>ruoyi-system</artifactId>
+            <artifactId>insu-system</artifactId>
         </dependency>
 
     </dependencies>
