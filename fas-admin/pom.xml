@@ -3,13 +3,13 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
-        <artifactId>insu-agent-platform</artifactId>
+        <artifactId>FixedAssetSystem</artifactId>
         <groupId>com.sciclife</groupId>
         <version>3.9.2</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
     <packaging>jar</packaging>
-    <artifactId>insu-admin</artifactId>
+    <artifactId>fas-admin</artifactId>
 
     <description>
         web服务入口
@@ -39,19 +39,19 @@
         <!-- 核心模块-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>insu-framework</artifactId>
+            <artifactId>fas-framework</artifactId>
         </dependency>
 
         <!-- 定时任务-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>insu-quartz</artifactId>
+            <artifactId>fas-quartz</artifactId>
         </dependency>
 
         <!-- 代码生成-->
         <dependency>
             <groupId>com.sciclife</groupId>
-            <artifactId>insu-generator</artifactId>
+            <artifactId>fas-generator</artifactId>
         </dependency>
 
     </dependencies>

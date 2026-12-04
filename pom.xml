@@ -5,7 +5,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	
     <groupId>com.sciclife</groupId>
-    <artifactId>insu-agent-platform</artifactId>
+    <artifactId>FixedAssetSystem</artifactId>
     <version>3.9.2</version>
 
     <name>ruoyi</name>
@@ -138,35 +138,35 @@
             <!-- 定时任务-->
             <dependency>
                 <groupId>com.sciclife</groupId>
-                <artifactId>insu-quartz</artifactId>
+                <artifactId>fas-quartz</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
 
             <!-- 代码生成-->
             <dependency>
                 <groupId>com.sciclife</groupId>
-                <artifactId>insu-generator</artifactId>
+                <artifactId>fas-generator</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
 
             <!-- 核心模块-->
             <dependency>
                 <groupId>com.sciclife</groupId>
-                <artifactId>insu-framework</artifactId>
+                <artifactId>fas-framework</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
 
             <!-- 系统模块-->
             <dependency>
                 <groupId>com.sciclife</groupId>
-                <artifactId>insu-system</artifactId>
+                <artifactId>fas-system</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
 
             <!-- 通用工具-->
             <dependency>
                 <groupId>com.sciclife</groupId>
-                <artifactId>insu-common</artifactId>
+                <artifactId>fas-common</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
 
@@ -174,12 +174,12 @@
     </dependencyManagement>
 
     <modules>
-        <module>insu-admin</module>
-        <module>insu-framework</module>
-        <module>insu-system</module>
-        <module>insu-quartz</module>
-        <module>insu-generator</module>
-        <module>insu-common</module>
+        <module>fas-admin</module>
+        <module>fas-framework</module>
+        <module>fas-system</module>
+        <module>fas-quartz</module>
+        <module>fas-generator</module>
+        <module>fas-common</module>
     </modules>
     <packaging>pom</packaging>
 
