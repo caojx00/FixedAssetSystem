@@ -153,8 +153,9 @@
                <dict-tag :options="fas_asset_status" :value="scope.row.assetStatus" />
             </template>
          </el-table-column>
-         <el-table-column label="操作" width="160" align="center" fixed="right" class-name="small-padding fixed-width">
+         <el-table-column label="操作" width="220" align="center" fixed="right" class-name="small-padding fixed-width">
             <template #default="scope">
+               <el-button link type="primary" icon="View" @click="handleViewData(scope.row)">详情</el-button>
                <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['fixmanage:asset:edit']">修改</el-button>
                <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['fixmanage:asset:remove']">删除</el-button>
             </template>
@@ -170,7 +171,7 @@
       />
 
       <!-- 添加或修改固定资产对话框 -->
-      <el-dialog :title="title" v-model="open" width="600px" append-to-body>
+      <el-dialog :title="title" v-model="open" width="600px" append-to-body class="scrollbar">
          <el-form ref="assetRef" :model="form" :rules="rules" label-width="90px">
             <el-form-item label="所属机构" prop="orgName">
                <el-select v-model="form.orgName" placeholder="请选择所属机构" style="width: 100%">
@@ -271,6 +272,9 @@
                   />
                </el-select>
             </el-form-item>
+            <el-form-item label="资产图片" prop="images">
+               <image-upload v-model="imageUrls" :limit="9" :file-size="10" />
+            </el-form-item>
             <el-form-item label="备注" prop="remark">
                <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
             </el-form-item>
@@ -282,6 +286,9 @@
             </div>
          </template>
       </el-dialog>
+
+      <!-- 资产详情抽屉 -->
+      <asset-view-drawer ref="assetViewRef" />
 
       <excel-import-dialog
          ref="importAssetRef"
@@ -298,6 +305,7 @@
 <script setup name="Asset">
 import { listAsset, addAsset, delAsset, getAsset, updateAsset } from "@/api/fixmanage/asset"
 import ExcelImportDialog from "@/components/ExcelImportDialog"
+import AssetViewDrawer from "./view"
 
 const { proxy } = getCurrentInstance()
 const { fas_asset_org, fas_asset_location, fas_asset_category, fas_asset_type, fas_asset_status } = useDict(
@@ -317,6 +325,13 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
+// 图片组件绑定的相对路径串（逗号分隔，顺序即显示顺序）
+const imageUrls = ref("")
+// 打开编辑时图片的相对路径串，用于判断图片是否变更
+const originalImageUrls = ref("")
+// 图片原有信息（按 imageUrl 索引），保存时用于保留图片名称与备注
+const imageMetaMap = ref({})
+const baseUrl = import.meta.env.VITE_APP_BASE_API
 
 const data = reactive({
   form: {},
@@ -395,6 +410,9 @@ function reset() {
     assetStatus: undefined,
     remark: undefined
   }
+  imageUrls.value = ""
+  originalImageUrls.value = ""
+  imageMetaMap.value = {}
   proxy.resetForm("assetRef")
 }
 
@@ -440,8 +458,47 @@ function handleUpdate(row) {
   const assetId = row.assetId || ids.value
   getAsset(assetId).then(response => {
     form.value = response.data
+    initImages(response.data.images)
     open.value = true
     title.value = "修改固定资产"
+  })
+}
+
+/** 详情按钮操作 */
+function handleViewData(row) {
+  proxy.$refs["assetViewRef"].open(row.assetId)
+}
+
+/** 去掉访问前缀，只保留图片相对路径 */
+function toRelativeImageUrl(url) {
+  if (!url) {
+    return ""
+  }
+  return url.indexOf(baseUrl) === 0 ? url.substring(baseUrl.length) : url
+}
+
+/** 编辑时回填图片，顺序与后端返回的 sortNo 保持一致 */
+function initImages(images) {
+  const list = images || []
+  const meta = {}
+  list.forEach(item => {
+    meta[item.imageUrl] = { imageName: item.imageName, remark: item.remark }
+  })
+  imageMetaMap.value = meta
+  imageUrls.value = list.map(item => item.imageUrl).join(",")
+  originalImageUrls.value = imageUrls.value
+}
+
+/** 组装提交用的图片数组，数组顺序即显示顺序 */
+function buildImages() {
+  return imageUrls.value.split(",").filter(url => url).map(url => {
+    const imageUrl = toRelativeImageUrl(url)
+    const meta = imageMetaMap.value[imageUrl] || {}
+    return {
+      imageUrl: imageUrl,
+      imageName: meta.imageName || imageUrl.substring(imageUrl.lastIndexOf("/") + 1),
+      remark: meta.remark
+    }
   })
 }
 
@@ -449,14 +506,21 @@ function handleUpdate(row) {
 function submitForm() {
   proxy.$refs["assetRef"].validate(valid => {
     if (valid) {
-      if (form.value.assetId != undefined) {
-        updateAsset(form.value).then(() => {
+      const data = { ...form.value }
+      // 图片未变化时不传 images（不改动图片）；有变化时传数组，空数组表示清空
+      if (data.assetId == undefined || imageUrls.value !== originalImageUrls.value) {
+        data.images = buildImages()
+      } else {
+        delete data.images
+      }
+      if (data.assetId != undefined) {
+        updateAsset(data).then(() => {
           proxy.$modal.msgSuccess("修改成功")
           open.value = false
           getList()
         })
       } else {
-        addAsset(form.value).then(() => {
+        addAsset(data).then(() => {
           proxy.$modal.msgSuccess("新增成功")
           open.value = false
           getList()
