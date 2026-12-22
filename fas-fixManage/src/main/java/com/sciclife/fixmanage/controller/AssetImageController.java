@@ -57,14 +57,14 @@ public class AssetImageController extends BaseController
     }
 
     /**
-     * 调整图片排序
+     * 调整指定资产下的图片排序（imageId 必须属于路径中的资产，否则整单拒绝）
      */
     @PreAuthorize("@ss.hasPermi('fixmanage:asset:edit')")
     @Log(title = "固定资产图片", businessType = BusinessType.UPDATE)
-    @PutMapping("/sort")
-    public AjaxResult sort(@RequestBody List<AssetImage> images)
+    @PutMapping("/sort/{assetId}")
+    public AjaxResult sort(@PathVariable Long assetId, @RequestBody List<AssetImage> images)
     {
-        int rows = assetImageService.updateAssetImageSort(images, getUsername());
+        int rows = assetImageService.updateAssetImageSort(assetId, images, getUsername());
         List<Long> imageIds = new ArrayList<Long>();
         for (AssetImage image : images)
         {
@@ -73,7 +73,7 @@ public class AssetImageController extends BaseController
                 imageIds.add(image.getImageId());
             }
         }
-        AssetAuditLog.success("图片排序", "imageIds=" + imageIds, "影响图片数=" + rows);
+        AssetAuditLog.success("图片排序", "assetId=" + assetId + ", imageIds=" + imageIds, "影响图片数=" + rows);
         return toAjax(rows);
     }
 

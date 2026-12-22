@@ -28,6 +28,14 @@ public interface AssetImageMapper
     public Integer selectMaxSortNo(Long assetId);
 
     /**
+     * 按图片ID批量查询图片归属（只返回 image_id、asset_id），用于排序前的归属校验
+     * 
+     * @param imageIds 图片ID集合
+     * @return 图片归属集合
+     */
+    public List<AssetImage> selectAssetImageOwnersByImageIds(@Param("imageIds") List<Long> imageIds);
+
+    /**
      * 新增图片
      * 
      * @param assetImage 图片
@@ -36,12 +44,21 @@ public interface AssetImageMapper
     public int insertAssetImage(AssetImage assetImage);
 
     /**
-     * 更新图片排序序号
+     * 更新图片排序序号（带资产ID条件，保证只能改动该资产下的图片）
      * 
-     * @param assetImage 图片（imageId、sortNo 必填）
+     * @param assetImage 图片（imageId、assetId、sortNo 必填）
      * @return 结果
      */
     public int updateAssetImageSort(AssetImage assetImage);
+
+    /**
+     * 将指定资产下若干图片的排序序号临时平移为负数，避免与唯一索引 (asset_id, sort_no) 冲突
+     * 
+     * @param assetId 资产ID
+     * @param imageIds 图片ID集合
+     * @return 结果
+     */
+    public int shiftAssetImageSortNo(@Param("assetId") Long assetId, @Param("imageIds") List<Long> imageIds);
 
     /**
      * 批量删除图片

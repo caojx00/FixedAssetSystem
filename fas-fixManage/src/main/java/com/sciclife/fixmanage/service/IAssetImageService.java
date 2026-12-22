@@ -55,11 +55,12 @@ public interface IAssetImageService
     public int deleteAssetImageByAssetIds(Long[] assetIds);
 
     /**
-     * 调整图片排序
+     * 调整指定资产下的图片排序
      * 
-     * @param images 图片集合（imageId 必填，sortNo 为空时按入参顺序从1开始）
+     * @param assetId 目标资产ID
+     * @param images 图片集合（imageId 必填且必须属于该资产，sortNo 为空时按入参顺序从1开始）
      * @param operName 操作用户
      * @return 结果
      */
-    public int updateAssetImageSort(List<AssetImage> images, String operName);
+    public int updateAssetImageSort(Long assetId, List<AssetImage> images, String operName);
 }

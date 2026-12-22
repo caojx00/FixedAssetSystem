@@ -33,6 +33,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select max(sort_no) from fas_asset_image where asset_id = #{assetId}
 	</select>
 
+	<select id="selectAssetImageOwnersByImageIds" resultMap="AssetImageResult">
+		select image_id, asset_id from fas_asset_image
+		where image_id in
+		<foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+			#{imageId}
+		</foreach>
+	</select>
+
 	<insert id="insertAssetImage" parameterType="AssetImage" useGeneratedKeys="true" keyProperty="imageId">
  		insert into fas_asset_image(
  			asset_id,
@@ -60,7 +68,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
  			update_time = sysdate()
  		</set>
- 		where image_id = #{imageId}
+ 		where image_id = #{imageId} and asset_id = #{assetId}
+	</update>
+
+	<update id="shiftAssetImageSortNo">
+ 		update fas_asset_image
+ 		set sort_no = -sort_no - 1
+ 		where asset_id = #{assetId}
+ 		and image_id in
+ 		<foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+ 			#{imageId}
+        </foreach>
 	</update>
 
 	<delete id="deleteAssetImageByImageIds" parameterType="Long">

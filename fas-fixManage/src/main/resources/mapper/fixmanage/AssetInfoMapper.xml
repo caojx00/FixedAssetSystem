@@ -89,6 +89,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		where asset_id = #{assetId}
 	</select>
 
+	<select id="lockAssetInfoByAssetId" parameterType="Long" resultType="Long">
+		select asset_id from fas_asset_info where asset_id = #{assetId} for update
+	</select>
+
 	<select id="checkAssetCodeUnique" parameterType="String" resultMap="AssetInfoResult">
 		<include refid="selectAssetInfoVo"/>
 		where asset_code = #{assetCode} limit 1

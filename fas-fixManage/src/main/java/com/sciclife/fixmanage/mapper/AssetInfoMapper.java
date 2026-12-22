@@ -35,6 +35,14 @@ public interface AssetInfoMapper
     public AssetInfo selectAssetInfoByAssetId(Long assetId);
 
     /**
+     * 按资产ID加行锁查询（select ... for update），用于串行化同一资产的图片取号
+     * 
+     * @param assetId 资产ID
+     * @return 资产ID，资产不存在时返回 null
+     */
+    public Long lockAssetInfoByAssetId(Long assetId);
+
+    /**
      * 校验资产编号是否唯一
      * 
      * @param assetCode 资产编号

@@ -17,10 +17,10 @@ export function addAssetImage(assetId, data) {
   })
 }
 
-// 固定资产图片排序（sortNo 缺省时按数组顺序从 1 开始）
-export function sortAssetImage(data) {
+// 固定资产图片排序（imageId 必须属于该 assetId，sortNo 缺省时按数组顺序从 1 开始）
+export function sortAssetImage(assetId, data) {
   return request({
-    url: '/fixmanage/asset/image/sort',
+    url: '/fixmanage/asset/image/sort/' + assetId,
     method: 'put',
     data: data
   })
