@@ -1,0 +1,13 @@
+{
+  "name": "fas-asset-image-ui-regression",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FixedAssetSystem 资产多图前端交互回归（上传/拖拽排序/详情回填）",
+  "type": "module",
+  "scripts": {
+    "test": "node ui_regression.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

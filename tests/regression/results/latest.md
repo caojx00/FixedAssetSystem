@@ -1,0 +1,49 @@
+# FixedAssetSystem 资产多图回归测试执行结果
+
+- 执行时间：2026-12-22 14:11:31 ~ 2026-12-22 14:11:33
+- 被测服务：http://127.0.0.1:8080
+- 登录账号：admin
+- 数据库断言：已启用（级联删除/清空等库级校验）
+- 用例总数：31，通过 29，失败 2，跳过 0
+
+## 用例执行明细
+
+| 用例ID | 用例名称 | 步骤 | 预期结果 | 实际结果 | 结论 |
+| --- | --- | --- | --- | --- | --- |
+| IMG-01 | /common/upload 上传单张图片 | 1. 登录获取 token<br>2. POST /common/upload 上传 1x1 PNG<br>3. 用返回的 fileName 判断前缀，并用返回的 url 匿名访问 | 返回 code=200；fileName 以 /profile/ 开头；url 可匿名访问（HTTP 200） | fileName=/profile/upload/2026/12/22/reg_single_1797919891_1_20261222141131A085.png；url=http://127.0.0.1:8080/profile/upload/2026/12/22/reg_single_1797919891_1_20261222141131A085.png；匿名 GET /profile/upload/2026/12/22/reg_single_1797919891_1_20261222141131A085.png → HTTP 200，字节数=68 | PASS |
+| IMG-02 | 新建资产同时保存多张图片（含名称缺省规则） | 1. 上传 2 张图片<br>2. POST /fixmanage/asset，images=[{imageUrl:图1,imageName:"图片A"},{imageUrl:图2}]<br>3. GET /fixmanage/asset/{assetId} 查看 images | 新增成功；详情 images 共 2 张，顺序与入参一致；sortNo 依次为 1、2；第 1 张 imageName=图片A，第 2 张 imageName 取地址中的文件名；imageUrl 规整为 /profile/ 相对路径 | images=['/profile/upload/2026/12/22/reg_new1_1797919891_2_20261222141131A086.png', '/profile/upload/2026/12/22/reg_new2_1797919891_3_20261222141131A087.png']；sortNo=[1, 2]；imageName=['图片A', 'reg_new2_1797919891_3_20261222141131A087.png'] | PASS |
+| IMG-03 | 详情回填顺序按 sortNo 升序 | 1. 新建资产时按 图1、图2、图3 顺序传入<br>2. GET 详情、GET /fixmanage/asset/image/list/{assetId} | 详情与图片列表接口返回顺序均为 图1、图2、图3，sortNo=[1,2,3] | 详情顺序=['/profile/upload/2026/12/22/reg_ord0_1797919891_4_20261222141131A088.png', '/profile/upload/2026/12/22/reg_ord1_1797919891_5_20261222141131A089.png', '/profile/upload/2026/12/22/reg_ord2_1797919891_6_20261222141131A090.png']；sortNo=[1, 2, 3] | PASS |
+| IMG-04 | 排序接口：不传 sortNo 时按数组顺序重排 | 1. 新建资产带 3 张图（图1、图2、图3）<br>2. PUT /fixmanage/asset/image/sort，body=[{imageId:图3},{imageId:图1},{imageId:图2}]<br>3. GET 详情 | 排序接口返回 200；详情顺序变为 图3、图1、图2；sortNo 重新编号为 1、2、3 | 排序后顺序=['/profile/upload/2026/12/22/reg_sort2_1797919891_9_20261222141131A093.png', '/profile/upload/2026/12/22/reg_sort0_1797919891_7_20261222141131A091.png', '/profile/upload/2026/12/22/reg_sort1_1797919891_8_20261222141131A092.png']；sortNo=[1, 2, 3] | PASS |
+| IMG-05 | 排序接口：显式 sortNo 生效 | 1. 新建资产带 2 张图<br>2. PUT /fixmanage/asset/image/sort，图1 传 sortNo=30，图2 传 sortNo=10<br>3. GET 详情 | 详情顺序按 sortNo 升序：图2(10)、图1(30) | 排序后顺序=['/profile/upload/2026/12/22/reg_srt-b_1797919891_11_20261222141131A095.png', '/profile/upload/2026/12/22/reg_srt-a_1797919891_10_20261222141131A094.png']；sortNo=[10, 30] | PASS |
+| IMG-06 | 单张删除图片 | 1. 新建资产带 3 张图<br>2. DELETE /fixmanage/asset/image/{中间那张的imageId}<br>3. GET 详情、GET 图片列表 | 删除成功；详情剩 2 张，顺序为 图1、图3；被删图片不再出现 | 删除 imageId=92；剩余=['/profile/upload/2026/12/22/reg_del0_1797919891_12_20261222141131A096.png', '/profile/upload/2026/12/22/reg_del2_1797919891_14_20261222141131A098.png'] | PASS |
+| IMG-07 | 追加图片：单张与批量追加到末尾 | 1. 新建资产带 2 张图<br>2. POST /fixmanage/asset/image/{assetId} 追加 1 张<br>3. 再追加 2 张<br>4. GET 详情 | 每次返回 200；共 5 张，顺序为原有 2 张 + 依次追加；sortNo 连续 1..5 | 追加后共 5 张；sortNo=[1, 2, 3, 4, 5] | PASS |
+| IMG-08 | 修改资产时不传 images：图片保持不变 | 1. 新建资产带 2 张图，记录 imageId/imageUrl/sortNo<br>2. PUT /fixmanage/asset 只改 brandModel，body 中不带 images 字段<br>3. GET 详情对比图片 | 修改成功；brandModel 已更新；图片的 imageId、imageUrl、sortNo 与修改前完全一致 | 修改前后图片一致：[(99, '/profile/upload/2026/12/22/reg_keep1_1797919892_20_20261222141132A104.png', 1), (100, '/profile/upload/2026/12/22/reg_keep2_1797919892_21_20261222141132A105.png', 2)] | PASS |
+| IMG-09 | 修改资产时 images=null：图片保持不变 | 1. 新建资产带 1 张图<br>2. PUT /fixmanage/asset，body 中显式 images=null<br>3. GET 详情 | 修改成功；图片仍为原来 1 张（null 表示不改动图片） | images=null 后图片仍为 ['/profile/upload/2026/12/22/reg_null1_1797919892_22_20261222141132A106.png'] | PASS |
+| IMG-10 | 修改资产时 images=[]：清空图片 | 1. 新建资产带 2 张图<br>2. PUT /fixmanage/asset，body 中 images=[]<br>3. GET 详情；若可访问数据库，核对 fas_asset_image 剩余行数 | 修改成功；详情 images 为空（或字段缺省）；库中该资产图片记录为 0 | 详情 images=[]；库中图片记录数=0 | PASS |
+| IMG-11 | 修改资产时传图片数组：全量覆盖并重建排序 | 1. 新建资产带 图1、图2<br>2. PUT /fixmanage/asset，images=[图3, 图4]<br>3. GET 详情；若可访问数据库，核对旧 imageId 是否被删除 | 修改成功；详情只剩 图3、图4（顺序一致，sortNo=1、2），imageId 为新生成；旧图片记录已删除 | 覆盖后顺序=['/profile/upload/2026/12/22/reg_ovr-new0_1797919892_27_20261222141132A111.png', '/profile/upload/2026/12/22/reg_ovr-new1_1797919892_28_20261222141132A112.png']；sortNo=[1, 2]；库中记录数=2 | PASS |
+| IMG-12 | 修改资产时传入非 /profile 地址：被拒绝且不清空原图 | 1. 新建资产带 2 张图<br>2. PUT /fixmanage/asset，images=[{imageUrl:"http://example.com/a.png"}]<br>3. GET 详情 | 接口返回失败（非 200，提示图片地址不合法）；原有 2 张图片保持不变（先校验后删除） | 接口拒绝（http=200, msg=图片地址不合法：http://example.com/a.png，请使用通用上传接口返回的地址）；原图保持 ['/profile/upload/2026/12/22/reg_bad1_1797919892_29_20261222141132A113.png', '/profile/upload/2026/12/22/reg_bad2_1797919892_30_20261222141132A114.png'] | PASS |
+| IMG-13 | 修改资产时合法与非法地址混传：整体失败且原图不变 | 1. 新建资产带 2 张图<br>2. PUT /fixmanage/asset，images=[合法图, {imageUrl:"ftp://x/y.png"}]<br>3. GET 详情 | 接口返回失败；原有 2 张图片保持不变，不出现部分覆盖 | 接口拒绝（http=200, msg=图片地址不合法：ftp://x/y.png，请使用通用上传接口返回的地址）；原图保持 ['/profile/upload/2026/12/22/reg_mix1_1797919892_31_20261222141132A115.png', '/profile/upload/2026/12/22/reg_mix2_1797919892_32_20261222141132A116.png'] | PASS |
+| IMG-14 | 新建资产带非 /profile 地址：整体失败且资产不落库 | 1. POST /fixmanage/asset，images=[{imageUrl:"D:/tmp/a.png"}]<br>2. 用该 assetCode 查询列表 | 接口返回失败；列表中查不到该资产（事务回滚，不产生半成品数据） | 接口拒绝（http=200, msg=图片地址不合法：D:/tmp/a.png，请使用通用上传接口返回的地址）；列表确认资产未创建 | PASS |
+| IMG-15 | 删除资产级联删除图片 | 1. 新建资产带 2 张图（记录 imageId）<br>2. DELETE /fixmanage/asset/{assetId}<br>3. GET /fixmanage/asset/image/list/{assetId}；若可访问数据库，核对 fas_asset_image | 删除成功；图片列表返回空；库中该资产图片记录为 0（级联删除生效） | 删除前库中图片=2；删除后库中图片=0；图片列表接口=[] | PASS |
+| IMG-16 | 追加图片传空数组：被拒绝 | 1. 新建资产（不带图片）<br>2. POST /fixmanage/asset/image/{assetId}，body=[] | 接口返回失败，提示图片不能为空 | 接口拒绝（http=200, msg=图片不能为空） | PASS |
+| IMG-17 | 向不存在的资产追加图片：被拒绝 | 1. POST /fixmanage/asset/image/999999999，body=[{imageUrl:"/profile/upload/x.png"}] | 接口返回失败，提示资产不存在 | 接口拒绝（http=200, msg=资产不存在，资产ID=999999999） | PASS |
+| IMG-18 | 排序接口传空数组/无效 imageId：被拒绝 | 1. PUT /fixmanage/asset/image/sort，body=[]<br>2. PUT /fixmanage/asset/image/sort，body=[{imageId:999999999}] | 两次均返回失败：分别为“排序数据不能为空”与“图片不存在” | 空数组 → http=200 msg=排序数据不能为空；无效 imageId → http=200 msg=图片不存在，排序未生效 | PASS |
+| IMG-19 | 图片地址超长（>500）：被拒绝 | 1. 新建资产<br>2. PUT /fixmanage/asset，images=[{imageUrl:"/profile/" + 600 个 a + ".png"}] | 接口返回失败，提示图片地址长度不能超过 500 个字符 | 接口拒绝（http=200, msg=图片地址长度不能超过500个字符） | PASS |
+| IMG-20 | 并发追加图片时排序号唯一且连续 | 1. 新建资产（不带图片）<br>2. 并发（6 个线程）各调用一次 POST /fixmanage/asset/image/{assetId} 追加 1 张图<br>3. GET 详情/图片列表查看 sortNo | 6 张图片全部追加成功，sortNo 唯一且为 1..6（并发下不应重复） | 失败：并发追加后 sortNo 出现重复: [1, 1, 1, 1, 1, 1] | FAIL |
+| IMG-21 | 排序接口应限定在目标资产范围内 | 1. 资产 A、B 各建 2 张图<br>2. 以“调整资产 A”的意图调用 PUT /fixmanage/asset/image/sort，但 body 中携带资产 B 的两张图片ID<br>3. GET 资产 B 的图片列表 | 接口应拒绝或只影响指定资产；资产 B 的图片顺序不应被无关请求改动 | 失败：资产 B 的图片顺序被无关的排序请求改动：前 ['/profile/upload/2026/12/22/reg_sc-b1_1797919892_38_20261222141132A122.png', '/profile/upload/2026/12/22/reg_sc-b2_1797919892_39_20261222141132A123.png']，后 ['/profile/upload/2026/12/22/reg_sc-b2_1797919892_39_20261222141132A123.png', '/profile/upload/2026/12/22/reg_sc-b1_1797919892_38_20261222141132A122.png']（排序接口未校验图片归属资产） | FAIL |
+| BASE-01 | 新增资产必填校验 | 1. POST /fixmanage/asset 缺少 assetName（其余字段齐全）<br>2. POST /fixmanage/asset 缺少 assetCode | 两次均返回失败，提示“资产名称不能为空”“资产编号不能为空”，且不产生数据 | 缺名称 → http=200 msg=资产名称不能为空；缺编号 → http=200 msg=资产编号不能为空 | PASS |
+| BASE-02 | 新增资产（不带图片）并列表查询 | 1. POST /fixmanage/asset 新增完整资产<br>2. GET /fixmanage/asset/list?assetCode=xxx<br>3. GET /fixmanage/asset/{assetId} | 新增成功；列表按编号可查到 1 条且字段完整（orgName/assetName/assetStatus 等）；详情 images 为空或缺省 | 列表命中 1 条：REG12221411335272/回归资产-REG12221411335272；详情 images=None | PASS |
+| BASE-03 | 资产列表按名称模糊查询 | 1. 新建资产（名称含固定关键字）<br>2. GET /fixmanage/asset/list?assetName=关键字 | 查询结果包含该资产，total >= 1 | total=1，命中 assetCode=REG12221411336003 | PASS |
+| BASE-04 | 修改资产基础字段 | 1. 新建资产<br>2. PUT /fixmanage/asset 修改 assetName、brandModel、assetStatus<br>3. GET 详情 | 修改成功；详情返回修改后的值 | 修改后 assetName=回归资产-已修改，brandModel=MODEL-X，assetStatus=闲置 | PASS |
+| BASE-05 | 资产编号重复校验 | 1. 新建资产 A<br>2. 用相同 assetCode 再新增资产 B | 第二次新增失败，提示资产编号已存在，新增数据不落库 | 接口拒绝（msg=新增资产'重复编号资产'失败，资产编号已存在），该编号仍只有 1 条记录 | PASS |
+| BASE-06 | 删除资产并从列表消失 | 1. 新建资产<br>2. DELETE /fixmanage/asset/{assetId}<br>3. GET /fixmanage/asset/list?assetCode=xxx | 删除成功；列表查询 total=0；详情接口不再返回数据 | 删除成功；列表 total=0；详情 data=None | PASS |
+| AUTH-01 | 不带 token 访问资产列表 | 1. GET /fixmanage/asset/list（不带 Authorization） | 返回鉴权失败（code=401，提示认证失败） | http=200, code=401, msg=请求访问：/fixmanage/asset/list，认证失败，无法访问系统资源 | PASS |
+| AUTH-02 | 不带 token 访问图片接口 | 1. GET /fixmanage/asset/image/list/1（无 token）<br>2. POST /fixmanage/asset/image/1（无 token）<br>3. DELETE /fixmanage/asset/image/1（无 token） | 三个接口均返回 code=401 鉴权失败 | GET /fixmanage/asset/image/list/1 → http=200 code=401；POST /fixmanage/asset/image/1 → http=200 code=401；DELETE /fixmanage/asset/image/1 → http=200 code=401 | PASS |
+| AUTH-03 | 使用伪造 token 访问 | 1. GET /fixmanage/asset/list，Authorization: Bearer invalid.token.value | 返回 code=401 鉴权失败 | http=200, code=401, msg=请求访问：/fixmanage/asset/list，认证失败，无法访问系统资源 | PASS |
+| AUTH-04 | 无固定资产权限的用户访问资产与图片接口 | 1. 管理员创建无 fixmanage 权限的测试角色与用户，并登录该用户<br>2. 该用户 GET /fixmanage/asset/list<br>3. 该用户 GET /fixmanage/asset/image/list/1<br>4. 清理测试用户与角色 | 接口返回 403（没有权限），不会泄露资产或图片数据 | 无权限用户：资产列表 http=200 code=403 msg=没有权限，请联系管理员授权；图片列表 http=200 code=403 | PASS |
+
+## 失败用例
+
+- **IMG-20 并发追加图片时排序号唯一且连续**：失败：并发追加后 sortNo 出现重复: [1, 1, 1, 1, 1, 1]
+- **IMG-21 排序接口应限定在目标资产范围内**：失败：资产 B 的图片顺序被无关的排序请求改动：前 ['/profile/upload/2026/12/22/reg_sc-b1_1797919892_38_20261222141132A122.png', '/profile/upload/2026/12/22/reg_sc-b2_1797919892_39_20261222141132A123.png']，后 ['/profile/upload/2026/12/22/reg_sc-b2_1797919892_39_20261222141132A123.png', '/profile/upload/2026/12/22/reg_sc-b1_1797919892_38_20261222141132A122.png']（排序接口未校验图片归属资产）
+

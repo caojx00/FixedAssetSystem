@@ -2,11 +2,13 @@ package com.sciclife.fixmanage.domain;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.List;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.sciclife.common.annotation.Excel;
 import com.sciclife.common.core.domain.BaseEntity;
 
@@ -72,6 +74,9 @@ public class AssetInfo extends BaseEntity
     /** 资产状态 */
     @Excel(name = "资产状态", sort = 11)
     private String assetStatus;
+
+    /** 资产图片集合（非数据库字段，新增/修改资产时一并保存；为 null 表示不改动图片） */
+    private List<AssetImage> images;
 
     public Long getAssetId()
     {
@@ -205,6 +210,17 @@ public class AssetInfo extends BaseEntity
     public void setAssetStatus(String assetStatus)
     {
         this.assetStatus = assetStatus;
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    public List<AssetImage> getImages()
+    {
+        return images;
+    }
+
+    public void setImages(List<AssetImage> images)
+    {
+        this.images = images;
     }
 
     @Override

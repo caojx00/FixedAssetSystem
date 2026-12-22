@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.sciclife.common.constant.UserConstants;
 import com.sciclife.common.exception.ServiceException;
 import com.sciclife.common.utils.StringUtils;
 import com.sciclife.fixmanage.audit.AssetAuditLog;
 import com.sciclife.fixmanage.domain.AssetInfo;
 import com.sciclife.fixmanage.mapper.AssetInfoMapper;
+import com.sciclife.fixmanage.service.IAssetImageService;
 import com.sciclife.fixmanage.service.IAssetInfoService;
 
 /**
@@ -42,6 +44,9 @@ public class AssetInfoServiceImpl implements IAssetInfoService
 
     @Autowired
     private AssetInfoMapper assetInfoMapper;
+
+    @Autowired
+    private IAssetImageService assetImageService;
 
     /**
      * 查询固定资产信息集合
@@ -76,7 +81,12 @@ public class AssetInfoServiceImpl implements IAssetInfoService
     @Override
     public AssetInfo selectAssetInfoByAssetId(Long assetId)
     {
-        return assetInfoMapper.selectAssetInfoByAssetId(assetId);
+        AssetInfo assetInfo = assetInfoMapper.selectAssetInfoByAssetId(assetId);
+        if (StringUtils.isNotNull(assetInfo))
+        {
+            assetInfo.setImages(assetImageService.selectAssetImageListByAssetId(assetId));
+        }
+        return assetInfo;
     }
 
     /**
@@ -104,10 +114,16 @@ public class AssetInfoServiceImpl implements IAssetInfoService
      * @return 结果
      */
     @Override
+    @Transactional
     public int insertAssetInfo(AssetInfo assetInfo)
     {
         normalizeAssetType(assetInfo);
-        return assetInfoMapper.insertAssetInfo(assetInfo);
+        int rows = assetInfoMapper.insertAssetInfo(assetInfo);
+        if (rows > 0 && assetInfo.getImages() != null)
+        {
+            assetImageService.saveAssetImages(assetInfo.getAssetId(), assetInfo.getImages(), assetInfo.getCreateBy());
+        }
+        return rows;
     }
 
     /**
@@ -117,10 +133,16 @@ public class AssetInfoServiceImpl implements IAssetInfoService
      * @return 结果
      */
     @Override
+    @Transactional
     public int updateAssetInfo(AssetInfo assetInfo)
     {
         normalizeAssetType(assetInfo);
-        return assetInfoMapper.updateAssetInfo(assetInfo);
+        int rows = assetInfoMapper.updateAssetInfo(assetInfo);
+        if (assetInfo.getImages() != null)
+        {
+            assetImageService.saveAssetImages(assetInfo.getAssetId(), assetInfo.getImages(), assetInfo.getUpdateBy());
+        }
+        return rows;
     }
 
     /**
@@ -130,8 +152,10 @@ public class AssetInfoServiceImpl implements IAssetInfoService
      * @return 结果
      */
     @Override
+    @Transactional
     public int deleteAssetInfoByAssetIds(Long[] assetIds)
     {
+        assetImageService.deleteAssetImageByAssetIds(assetIds);
         return assetInfoMapper.deleteAssetInfoByAssetIds(assetIds);
     }
 
