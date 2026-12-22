@@ -6,7 +6,7 @@
       <template #tip>
         <div class="el-upload__tip text-center">
           <div class="el-upload__tip">
-            <el-checkbox v-model="updateSupport"> {{ updateSupportLabel }} </el-checkbox>
+            <el-checkbox v-if="showUpdateSupport" v-model="updateSupport"> {{ updateSupportLabel }} </el-checkbox>
           </div>
           <span>仅允许导入xls、xlsx格式文件。</span>
           <el-link v-if="templateUrl" type="primary" underline="never" style="font-size: 12px; vertical-align: baseline" @click="handleDownloadTemplate">下载模板</el-link>
@@ -57,6 +57,11 @@ const props = defineProps({
   updateSupportLabel: {
     type: String,
     default: '是否更新已经存在的数据'
+  },
+  // 是否显示"是否更新已经存在的数据"勾选框
+  showUpdateSupport: {
+    type: Boolean,
+    default: true
   }
 })
 

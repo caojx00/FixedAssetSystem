@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Log4j2 配置（替代原 logback.xml）
+    可通过 -DLOG_PATH=/your/log/path 覆盖日志目录，默认 /home/ruoyi/logs
+-->
+<Configuration status="WARN">
+    <Properties>
+        <Property name="log.path">${sys:LOG_PATH:-/home/ruoyi/logs}</Property>
+        <Property name="log.pattern">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - [%M:%L] - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <!-- 控制台输出 -->
+        <Console name="console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${log.pattern}"/>
+        </Console>
+
+        <!-- 系统日志输出（仅 INFO） -->
+        <RollingFile name="file_info" fileName="${log.path}/sys-info.log"
+                     filePattern="${log.path}/sys-info.%d{yyyy-MM-dd}.log">
+            <PatternLayout pattern="${log.pattern}"/>
+            <LevelRangeFilter minLevel="INFO" maxLevel="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+            </Policies>
+            <DefaultRolloverStrategy>
+                <Delete basePath="${log.path}" maxDepth="1">
+                    <IfFileName glob="sys-info.*.log"/>
+                    <IfLastModified age="60d"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 系统错误日志输出（仅 ERROR） -->
+        <RollingFile name="file_error" fileName="${log.path}/sys-error.log"
+                     filePattern="${log.path}/sys-error.%d{yyyy-MM-dd}.log">
+            <PatternLayout pattern="${log.pattern}"/>
+            <ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+            </Policies>
+            <DefaultRolloverStrategy>
+                <Delete basePath="${log.path}" maxDepth="1">
+                    <IfFileName glob="sys-error.*.log"/>
+                    <IfLastModified age="60d"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 用户访问日志输出 -->
+        <RollingFile name="sys_user" fileName="${log.path}/sys-user.log"
+                     filePattern="${log.path}/sys-user.%d{yyyy-MM-dd}.log">
+            <PatternLayout pattern="${log.pattern}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+            </Policies>
+            <DefaultRolloverStrategy>
+                <Delete basePath="${log.path}" maxDepth="1">
+                    <IfFileName glob="sys-user.*.log"/>
+                    <IfLastModified age="60d"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+
+        <!-- 固定资产审计日志输出（操作人、操作类型、资产标识、结果等），保留 180 天 -->
+        <RollingFile name="asset_audit" fileName="${log.path}/asset-audit.log"
+                     filePattern="${log.path}/asset-audit.%d{yyyy-MM-dd}.log">
+            <PatternLayout pattern="${log.pattern}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+            </Policies>
+            <DefaultRolloverStrategy>
+                <Delete basePath="${log.path}" maxDepth="1">
+                    <IfFileName glob="asset-audit.*.log"/>
+                    <IfLastModified age="180d"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- 系统模块日志级别控制 -->
+        <Logger name="com.sciclife" level="info"/>
+        <!-- Spring日志级别控制 -->
+        <Logger name="org.springframework" level="warn"/>
+
+        <!--系统用户操作日志-->
+        <Logger name="sys-user" level="info">
+            <AppenderRef ref="sys_user"/>
+        </Logger>
+
+        <!--固定资产审计日志：不向 root 传递，避免与普通业务日志混在一起-->
+        <Logger name="ASSET_AUDIT" level="info" additivity="false">
+            <AppenderRef ref="asset_audit"/>
+            <AppenderRef ref="console"/>
+        </Logger>
+
+        <Root level="info">
+            <AppenderRef ref="console"/>
+            <AppenderRef ref="file_info"/>
+            <AppenderRef ref="file_error"/>
+        </Root>
+    </Loggers>
+</Configuration>

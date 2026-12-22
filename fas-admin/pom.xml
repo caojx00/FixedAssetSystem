@@ -22,12 +22,24 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
             <optional>true</optional> <!-- 表示依赖不会传递 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- spring-doc -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-logging</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
          <!-- Mysql驱动包 -->
@@ -40,6 +52,12 @@
         <dependency>
             <groupId>com.sciclife</groupId>
             <artifactId>fas-framework</artifactId>
+        </dependency>
+
+        <!-- 维修管理-->
+        <dependency>
+            <groupId>com.sciclife</groupId>
+            <artifactId>fas-fixManage</artifactId>
         </dependency>
 
         <!-- 定时任务-->

@@ -163,6 +163,13 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- 维修管理模块-->
+            <dependency>
+                <groupId>com.sciclife</groupId>
+                <artifactId>fas-fixManage</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
             <!-- 通用工具-->
             <dependency>
                 <groupId>com.sciclife</groupId>
@@ -177,6 +184,7 @@
         <module>fas-admin</module>
         <module>fas-framework</module>
         <module>fas-system</module>
+        <module>fas-fixManage</module>
         <module>fas-quartz</module>
         <module>fas-generator</module>
         <module>fas-common</module>

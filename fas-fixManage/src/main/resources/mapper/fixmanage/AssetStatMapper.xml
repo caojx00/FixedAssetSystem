@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sciclife.fixmanage.mapper.AssetStatMapper">
+
+	<resultMap type="AssetStat" id="AssetStatResult">
+		<result property="assetCategory"       column="assetCategory"       />
+		<result property="assetType"           column="assetType"           />
+		<result property="assetStatus"         column="assetStatus"         />
+		<result property="assetCount"          column="assetCount"          />
+		<result property="purchasePriceTotal"  column="purchasePriceTotal"  />
+		<result property="originalValueTotal"  column="originalValueTotal"  />
+	</resultMap>
+
+	<sql id="assetStatWhere">
+		<where>
+			<if test="orgName != null and orgName != ''">
+				AND org_name = #{orgName}
+			</if>
+			<if test="location != null and location != ''">
+				AND location = #{location}
+			</if>
+			<if test="assetStatusList != null and assetStatusList.size() > 0">
+				AND asset_status IN
+				<foreach collection="assetStatusList" item="status" open="(" separator="," close=")">
+					#{status}
+				</foreach>
+			</if>
+		</where>
+	</sql>
+
+	<select id="selectAssetStatList" parameterType="AssetStat" resultMap="AssetStatResult">
+		select asset_category as assetCategory,
+		       ifnull(asset_type, '未填写') as assetType,
+		       asset_status as assetStatus,
+		       count(1) as assetCount,
+		       ifnull(sum(purchase_price), 0) as purchasePriceTotal,
+		       ifnull(sum(original_value), 0) as originalValueTotal
+		from fas_asset_info
+		<include refid="assetStatWhere"/>
+		group by asset_category, asset_type, asset_status
+		order by field(asset_category, 'IT类', '非IT类'),
+		         (asset_type is null),
+		         field(asset_type, '办公设备类', '服务器类', '基础设施类', '办公家具', '运输设备', '文体宣传'),
+		         field(asset_status, '在用', '闲置', '维修中', '待报废', '已报废')
+	</select>
+
+</mapper>

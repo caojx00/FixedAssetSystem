@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sciclife.fixmanage.mapper.AssetInfoMapper">
+
+	<resultMap type="AssetInfo" id="AssetInfoResult">
+		<id     property="assetId"        column="asset_id"        />
+		<result property="orgName"        column="org_name"        />
+		<result property="location"       column="location"        />
+		<result property="assetCategory"  column="asset_category"  />
+		<result property="assetType"      column="asset_type"      />
+		<result property="assetName"      column="asset_name"      />
+		<result property="assetCode"      column="asset_code"      />
+		<result property="brandModel"     column="brand_model"     />
+		<result property="purchaseDate"   column="purchase_date"   />
+		<result property="purchasePrice"  column="purchase_price"  />
+		<result property="originalValue"  column="original_value"  />
+		<result property="assetStatus"    column="asset_status"    />
+		<result property="createBy"       column="create_by"       />
+		<result property="createTime"     column="create_time"     />
+		<result property="updateBy"       column="update_by"       />
+		<result property="updateTime"     column="update_time"     />
+		<result property="remark"         column="remark"          />
+	</resultMap>
+
+	<sql id="selectAssetInfoVo">
+        select asset_id, org_name, location, asset_category, asset_type, asset_name, asset_code,
+               brand_model, purchase_date, purchase_price, original_value, asset_status,
+               create_by, create_time, update_by, update_time, remark
+		from fas_asset_info
+    </sql>
+
+	<select id="selectAssetInfoList" parameterType="AssetInfo" resultMap="AssetInfoResult">
+	    <include refid="selectAssetInfoVo"/>
+		<where>
+			<if test="orgName != null and orgName != ''">
+				AND org_name = #{orgName}
+			</if>
+			<if test="location != null and location != ''">
+				AND location = #{location}
+			</if>
+			<if test="assetCategory != null and assetCategory != ''">
+				AND asset_category = #{assetCategory}
+			</if>
+			<if test="assetType != null and assetType != ''">
+				AND asset_type = #{assetType}
+			</if>
+			<if test="assetName != null and assetName != ''">
+				AND asset_name like concat('%', #{assetName}, '%')
+			</if>
+			<if test="assetCode != null and assetCode != ''">
+				AND asset_code like concat('%', #{assetCode}, '%')
+			</if>
+			<if test="brandModel != null and brandModel != ''">
+				AND brand_model like concat('%', #{brandModel}, '%')
+			</if>
+			<if test="assetStatus != null and assetStatus != ''">
+				AND asset_status = #{assetStatus}
+			</if>
+		</where>
+		order by asset_id desc
+	</select>
+
+	<select id="selectAssetDetailList" parameterType="AssetInfo" resultMap="AssetInfoResult">
+	    <include refid="selectAssetInfoVo"/>
+		<where>
+			<if test="orgName != null and orgName != ''">
+				AND org_name = #{orgName}
+			</if>
+			<if test="location != null and location != ''">
+				AND location = #{location}
+			</if>
+			<if test="assetCategory != null">
+				AND asset_category = #{assetCategory}
+			</if>
+			<if test="assetType != null">
+				AND ifnull(asset_type, '未填写') = #{assetType}
+			</if>
+			<if test="assetStatus != null">
+				AND asset_status = #{assetStatus}
+			</if>
+		</where>
+		order by asset_id desc
+	</select>
+
+	<select id="selectAssetInfoByAssetId" parameterType="Long" resultMap="AssetInfoResult">
+		<include refid="selectAssetInfoVo"/>
+		where asset_id = #{assetId}
+	</select>
+
+	<select id="checkAssetCodeUnique" parameterType="String" resultMap="AssetInfoResult">
+		<include refid="selectAssetInfoVo"/>
+		where asset_code = #{assetCode} limit 1
+	</select>
+
+	<insert id="insertAssetInfo" parameterType="AssetInfo" useGeneratedKeys="true" keyProperty="assetId">
+ 		insert into fas_asset_info(
+ 			<if test="orgName != null and orgName != ''">org_name,</if>
+ 			<if test="location != null and location != ''">location,</if>
+ 			<if test="assetCategory != null and assetCategory != ''">asset_category,</if>
+ 			<if test="assetType != null and assetType != ''">asset_type,</if>
+ 			<if test="assetName != null and assetName != ''">asset_name,</if>
+ 			<if test="assetCode != null and assetCode != ''">asset_code,</if>
+ 			<if test="brandModel != null and brandModel != ''">brand_model,</if>
+ 			<if test="purchaseDate != null">purchase_date,</if>
+ 			<if test="purchasePrice != null">purchase_price,</if>
+ 			<if test="originalValue != null">original_value,</if>
+ 			<if test="assetStatus != null and assetStatus != ''">asset_status,</if>
+ 			<if test="remark != null and remark != ''">remark,</if>
+ 			<if test="createBy != null and createBy != ''">create_by,</if>
+ 			create_time
+ 		)values(
+ 			<if test="orgName != null and orgName != ''">#{orgName},</if>
+ 			<if test="location != null and location != ''">#{location},</if>
+ 			<if test="assetCategory != null and assetCategory != ''">#{assetCategory},</if>
+ 			<if test="assetType != null and assetType != ''">#{assetType},</if>
+ 			<if test="assetName != null and assetName != ''">#{assetName},</if>
+ 			<if test="assetCode != null and assetCode != ''">#{assetCode},</if>
+ 			<if test="brandModel != null and brandModel != ''">#{brandModel},</if>
+ 			<if test="purchaseDate != null">#{purchaseDate},</if>
+ 			<if test="purchasePrice != null">#{purchasePrice},</if>
+ 			<if test="originalValue != null">#{originalValue},</if>
+ 			<if test="assetStatus != null and assetStatus != ''">#{assetStatus},</if>
+ 			<if test="remark != null and remark != ''">#{remark},</if>
+ 			<if test="createBy != null and createBy != ''">#{createBy},</if>
+ 			sysdate()
+ 		)
+	</insert>
+
+	<update id="updateAssetInfo" parameterType="AssetInfo">
+ 		update fas_asset_info
+ 		<set>
+ 			<if test="orgName != null and orgName != ''">org_name = #{orgName},</if>
+ 			<if test="location != null and location != ''">location = #{location},</if>
+ 			<if test="assetCategory != null and assetCategory != ''">asset_category = #{assetCategory},</if>
+ 			asset_type = #{assetType},
+ 			<if test="assetName != null and assetName != ''">asset_name = #{assetName},</if>
+ 			<if test="assetCode != null and assetCode != ''">asset_code = #{assetCode},</if>
+ 			<if test="brandModel != null">brand_model = #{brandModel},</if>
+ 			<if test="purchaseDate != null">purchase_date = #{purchaseDate},</if>
+ 			<if test="purchasePrice != null">purchase_price = #{purchasePrice},</if>
+ 			<if test="originalValue != null">original_value = #{originalValue},</if>
+ 			<if test="assetStatus != null and assetStatus != ''">asset_status = #{assetStatus},</if>
+ 			<if test="remark != null">remark = #{remark},</if>
+ 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+ 			update_time = sysdate()
+ 		</set>
+ 		where asset_id = #{assetId}
+	</update>
+
+	<delete id="deleteAssetInfoByAssetId" parameterType="Long">
+		delete from fas_asset_info where asset_id = #{assetId}
+	</delete>
+
+	<delete id="deleteAssetInfoByAssetIds" parameterType="Long">
+ 		delete from fas_asset_info where asset_id in
+ 		<foreach collection="array" item="assetId" open="(" separator="," close=")">
+ 			#{assetId}
+        </foreach>
+ 	</delete>
+
+</mapper>
