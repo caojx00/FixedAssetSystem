@@ -152,6 +152,31 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <el-col :span="12">
+            <el-form-item label="题间空白" prop="gapPreset">
+              <el-select v-model="paperForm.gapPreset" placeholder="请选择题间空白" style="width: 100%">
+                <el-option label="无（0 毫米）" value="0" />
+                <el-option label="小（10 毫米）" value="10" />
+                <el-option label="中（20 毫米）" value="20" />
+                <el-option label="大（30 毫米）" value="30" />
+                <el-option label="自定义" value="custom" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12" v-if="paperForm.gapPreset === 'custom'">
+            <el-form-item label="自定义空白" prop="customGap">
+              <el-input-number
+                v-model="paperForm.customGap"
+                :min="0"
+                :max="100"
+                :precision="0"
+                :step="1"
+                controls-position="right"
+                placeholder="0-100 毫米"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
           <el-col :span="24">
             <el-form-item label="备注" prop="remark">
               <el-input v-model="paperForm.remark" type="textarea" :rows="2" placeholder="请输入备注" maxlength="500" show-word-limit />
@@ -171,9 +196,12 @@
     </div>
 
     <template #footer>
-      <div class="dialog-footer">
-        <el-button type="primary" :loading="generating" @click="handleGenerate" v-hasPermi="['wb:paper:add']">生成试卷</el-button>
-        <el-button @click="handleClose">关 闭</el-button>
+      <div class="dialog-footer compose-footer">
+        <span class="compose-tip">试卷按去手写图片排版，题间空白用于学生作答。</span>
+        <span>
+          <el-button type="primary" :loading="generating" @click="handleGenerate" v-hasPermi="['wb:paper:add']">生成试卷</el-button>
+          <el-button @click="handleClose">关 闭</el-button>
+        </span>
       </div>
     </template>
   </el-drawer>
@@ -218,6 +246,8 @@ const paperForm = ref({
   grade: undefined,
   subject: undefined,
   includeAnswer: "0",
+  gapPreset: "10",
+  customGap: 10,
   remark: ""
 })
 
@@ -225,6 +255,12 @@ const paperRules = {
   grade: [{ required: true, message: "试卷年级不能为空", trigger: "change" }],
   subject: [{ required: true, message: "试卷科目不能为空", trigger: "change" }]
 }
+
+/** 题间空白（毫米），自定义时取输入值并取整 */
+const questionGap = computed(() => {
+  const value = paperForm.value.gapPreset === "custom" ? paperForm.value.customGap : paperForm.value.gapPreset
+  return Math.round(Number(value) || 0)
+})
 
 /** 筛选科目：随筛选年级学段变化，年级为空时展示全部九科 */
 const querySubjectOptions = computed(() => subjectOptions(queryParams.value.grade))
@@ -264,7 +300,15 @@ function open() {
     difficulty: undefined,
     keyword: undefined
   }
-  paperForm.value = { title: "", grade: undefined, subject: undefined, includeAnswer: "0", remark: "" }
+  paperForm.value = {
+    title: "",
+    grade: undefined,
+    subject: undefined,
+    includeAnswer: "0",
+    gapPreset: "10",
+    customGap: 10,
+    remark: ""
+  }
   nextTick(() => {
     if (questionTable.value) {
       questionTable.value.clearSelection()
@@ -350,6 +394,10 @@ function handleGenerate() {
     proxy.$modal.msgWarning("请先勾选要组卷的错题")
     return
   }
+  if (paperForm.value.gapPreset === "custom" && (paperForm.value.customGap === undefined || paperForm.value.customGap === null)) {
+    proxy.$modal.msgWarning("请输入 0-100 之间的自定义题间空白")
+    return
+  }
   proxy.$refs["paperRef"].validate(valid => {
     if (!valid) {
       return
@@ -360,6 +408,7 @@ function handleGenerate() {
       grade: paperForm.value.grade,
       subject: paperForm.value.subject,
       includeAnswer: paperForm.value.includeAnswer,
+      questionGap: questionGap.value,
       remark: paperForm.value.remark || undefined,
       questions: selected.value.map((item, index) => ({
         questionId: item.questionId,
@@ -451,5 +500,14 @@ defineExpose({ open })
 }
 .compose-result-actions {
   margin-top: 8px;
+}
+.compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.compose-tip {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
 }
 </style>

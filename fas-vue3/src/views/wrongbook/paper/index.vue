@@ -98,6 +98,7 @@
             <dict-tag :options="allSubjects" :value="detail.subject" />
           </el-descriptions-item>
           <el-descriptions-item label="是否附答案">{{ detail.includeAnswer === "1" ? "是" : "否" }}</el-descriptions-item>
+          <el-descriptions-item v-if="detail.questionGap !== undefined && detail.questionGap !== null" label="题间空白">{{ detail.questionGap }} 毫米</el-descriptions-item>
           <el-descriptions-item label="题目数量">{{ detail.questionCount }}</el-descriptions-item>
           <el-descriptions-item label="试卷总分">{{ detail.totalScore }}</el-descriptions-item>
           <el-descriptions-item label="创建人">{{ detail.createBy || "—" }}</el-descriptions-item>
