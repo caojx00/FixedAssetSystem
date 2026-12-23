@@ -3,6 +3,8 @@ package com.sciclife.wrongbook.domain;
 import java.util.ArrayList;
 import java.util.List;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -28,6 +30,11 @@ public class WbPaperGenerateRequest
 
     /** 是否附答案（1是 0否） */
     private String includeAnswer;
+
+    /** 每题作答空白高度（毫米），默认10，范围0-100 */
+    @Min(value = 0, message = "题目间隔不能小于0毫米")
+    @Max(value = 100, message = "题目间隔不能大于100毫米")
+    private Integer questionGap;
 
     /** 备注 */
     @Size(min = 0, max = 500, message = "备注长度不能超过500个字符")
@@ -76,6 +83,16 @@ public class WbPaperGenerateRequest
     public void setIncludeAnswer(String includeAnswer)
     {
         this.includeAnswer = includeAnswer;
+    }
+
+    public Integer getQuestionGap()
+    {
+        return questionGap;
+    }
+
+    public void setQuestionGap(Integer questionGap)
+    {
+        this.questionGap = questionGap;
     }
 
     public String getRemark()

@@ -56,6 +56,12 @@ public final class WbConstants
     /** 单题最大分值 */
     public static final BigDecimal MAX_SCORE = new BigDecimal("100");
 
+    /** 默认每题作答空白高度（毫米） */
+    public static final int DEFAULT_QUESTION_GAP = 10;
+
+    /** 每题作答空白高度上限（毫米） */
+    public static final int MAX_QUESTION_GAP = 100;
+
     private WbConstants()
     {
     }
