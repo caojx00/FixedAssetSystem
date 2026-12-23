@@ -201,6 +201,8 @@ export interface PaperGenerateBody {
   subject: string;
   /** "1" 附答案，"0" 不附答案 */
   includeAnswer: string;
+  /** 题间空白，单位毫米：0 / 10 / 20 / 30 */
+  questionGap: number;
   questions: PaperQuestionInput[];
 }
 

@@ -8,6 +8,10 @@ import { PaperDraftStore } from '../common/store/PaperDraftStore';
 import { Toast } from '../common/utils/Toast';
 import { TagSelector } from '../components/TagSelector';
 
+/** 题间空白选项：标签与毫米值一一对应，默认「小」（10 毫米） */
+const GAP_LABELS: string[] = ['无', '小', '中', '大'];
+const GAP_VALUES: number[] = [0, 10, 20, 30];
+
 /** 组卷：从错题本勾选的题目，调整顺序、逐题设分值后生成试卷 */
 @Entry
 @Component
@@ -20,6 +24,8 @@ struct PaperCreatePage {
   @State grade: string = '';
   @State subject: string = '';
   @State includeAnswer: boolean = true;
+  /** 题间空白（毫米），默认小 = 10 */
+  @State questionGap: number = 10;
   @State submitting: boolean = false;
   /** 用户手动改过标题后不再自动补默认标题 */
   private titleEdited: boolean = false;
@@ -42,6 +48,12 @@ struct PaperCreatePage {
     this.applySubjectOptions(true);
     this.title = this.autoTitle();
     this.loadOptions();
+  }
+
+  /** 空白选项文案，例如「小 10mm」，无空白时只显示「无」 */
+  private gapLabel(index: number): string {
+    const value: number = GAP_VALUES[index];
+    return value > 0 ? GAP_LABELS[index] + ' ' + value + 'mm' : GAP_LABELS[index];
   }
 
   private autoTitle(): string {
@@ -143,6 +155,7 @@ struct PaperCreatePage {
       grade: this.grade,
       subject: this.subject,
       includeAnswer: this.includeAnswer ? '1' : '0',
+      questionGap: this.questionGap,
       questions: questions
     };
 
@@ -283,6 +296,36 @@ struct PaperCreatePage {
             }
             .width('100%')
             .margin({ top: 4 })
+
+            Divider()
+              .color(Theme.LINE)
+              .strokeWidth(1)
+              .margin({ top: 6, bottom: 2 })
+
+            Text('题间空白')
+              .fontSize(12)
+              .fontColor(Theme.TEXT_SUB)
+
+            Row({ space: 8 }) {
+              ForEach(GAP_VALUES, (value: number, index: number) => {
+                Text(this.gapLabel(index))
+                  .layoutWeight(1)
+                  .height(34)
+                  .textAlign(TextAlign.Center)
+                  .fontSize(12)
+                  .fontColor(this.questionGap === value ? Color.White : Theme.TEXT_SUB)
+                  .backgroundColor(this.questionGap === value ? Theme.PRIMARY : Theme.BG)
+                  .borderRadius(17)
+                  .onClick(() => {
+                    this.questionGap = value;
+                  })
+              }, (value: number) => 'gap-' + value)
+            }
+            .width('100%')
+
+            Text('试卷按去手写图片排版，空白用于学生作答。')
+              .fontSize(11)
+              .fontColor(Theme.TEXT_WEAK)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)

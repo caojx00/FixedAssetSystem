@@ -99,7 +99,7 @@ harmony-wrongbook/
 - **错题本**：年级/科目标签筛选 + 关键字搜索 + 上拉自动分页；卡片展示缩略图、题干（为空时显示占位）与标签；勾选题目后可「去组卷」。
 - **错题详情**：带笔迹原图与去手写图左右对比、题干、答案、解析；支持编辑（题干/答案/解析/题型/难度）与删除。
 - **组卷**：从错题本勾选的题目进入，可上移/下移调整顺序、逐题设分值，填写标题、年级、科目、是否附答案，
-  生成后跳转试卷详情展示试卷信息与题目列表。
+  并可设置「题间空白」（无 / 小 10mm / 中 20mm / 大 30mm，默认小），生成后跳转试卷详情展示试卷信息与题目列表。
 - **试卷**：试卷列表（分页、删除）、详情、下载 PDF / Word 到应用缓存目录并拉起系统分享面板、删除。
 - **首页**：底部导航串起「拍照 / 错题本 / 试卷」，切换 tab 或页面重新显示时自动刷新列表。
 - **切题结果页**：只展示切好的题块图片（可查看去手写前后对比），不展示 OCR 识别文字；
@@ -122,7 +122,7 @@ harmony-wrongbook/
 | 错题详情 | `GET /wrongbook/question/{questionId}` | 路径参数 | `data`（`WbQuestion`） |
 | 修改错题 | `PUT /wrongbook/question` | JSON `WbQuestion`，主键 `questionId` | `code` / `msg` |
 | 删除错题 | `DELETE /wrongbook/question/{questionIds}` | 路径参数，可逗号分隔 | `code` / `msg` |
-| 组卷 | `POST /wrongbook/paper/generate` | JSON `{ title, grade, subject, includeAnswer("1"/"0"), questions: [{ questionId, sortNo, score }] }` | `data`（`WbPaper`，含 `paperId`，不含题目明细） |
+| 组卷 | `POST /wrongbook/paper/generate` | JSON `{ title, grade, subject, includeAnswer("1"/"0"), questionGap(毫米), questions: [{ questionId, sortNo, score }] }` | `data`（`WbPaper`，含 `paperId`，不含题目明细） |
 | 试卷列表 | `GET /wrongbook/paper/list` | query `pageNum`、`pageSize`、`title` | `rows[]`、`total` |
 | 试卷详情 | `GET /wrongbook/paper/{paperId}` | 路径参数 | `data`（`WbPaper`，`questions[]` 内每题带 `question` 明细） |
 | 下载试卷 | `GET /wrongbook/paper/download/{paperId}?format=pdf\|word` | 需 token（请求头） | 二进制流（pdf / docx） |
