@@ -87,10 +87,6 @@ public class BaiduOcrClient
         form.put("language_type", LANGUAGE_TYPE);
         JSONObject response = postForm(properties.getDocAnalysisUrl(), form);
         List<WbQuestionBlock> blocks = parseBlocks(response);
-        if (blocks.isEmpty())
-        {
-            throw new ServiceException("百度OCR未识别到题目，请确认上传的是清晰、完整的试卷图片");
-        }
         WbOcrResult result = new WbOcrResult();
         result.setBlocks(blocks);
         result.setRawJson(response.toJSONString());
@@ -207,11 +203,7 @@ public class BaiduOcrClient
                 }
                 else
                 {
-                    String text = firstNonEmpty(item.getString("word"), item.getString("text"));
-                    if (StringUtils.isNotEmpty(text))
-                    {
-                        lines.add(new OcrLine(text, item));
-                    }
+                    addLine(lines, item);
                 }
             }
         }
@@ -228,10 +220,7 @@ public class BaiduOcrClient
                         continue;
                     }
                     String text = firstNonEmpty(item.getString("words"), item.getString("word"));
-                    if (StringUtils.isNotEmpty(text))
-                    {
-                        lines.add(new OcrLine(text, item));
-                    }
+                    addLine(lines, item, text);
                 }
             }
         }
@@ -246,11 +235,18 @@ public class BaiduOcrClient
      */
     private void addLine(List<OcrLine> lines, JSONObject words)
     {
-        String text = firstNonEmpty(words.getString("word"), words.getString("text"));
-        if (StringUtils.isEmpty(text))
-        {
-            return;
-        }
+        addLine(lines, words, firstNonEmpty(words.getString("word"), words.getString("text")));
+    }
+
+    /**
+     * 追加一行识别结果，允许文本为空但保留坐标，避免丢弃无文字题块
+     *
+     * @param lines 识别行集合
+     * @param words 行节点
+     * @param text 文本
+     */
+    private void addLine(List<OcrLine> lines, JSONObject words, String text)
+    {
         JSONObject rect = words.getJSONObject("words_location");
         if (rect == null)
         {
@@ -259,6 +255,10 @@ public class BaiduOcrClient
         if (rect == null)
         {
             rect = words.getJSONObject("location");
+        }
+        if (StringUtils.isEmpty(text) && rect == null)
+        {
+            return;
         }
         lines.add(new OcrLine(text, rect));
     }

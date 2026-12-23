@@ -40,7 +40,7 @@ create table if not exists wb_question (
   subject         varchar(32)     not null                 comment '科目',
   question_type   varchar(32)     default null             comment '题型（单选题 多选题 填空题 判断题 解答题 作文题 其他）',
   difficulty      varchar(32)     default null             comment '难度（简单 中等 困难）',
-  content         longtext        not null                 comment '题干文本',
+  content         longtext                                 comment '题干文本',
   answer          longtext                                 comment '答案',
   analysis        longtext                                 comment '解析',
   original_image  varchar(255)    default null             comment '带笔迹原图路径',
@@ -100,14 +100,23 @@ create table if not exists wb_paper_question (
 -- 5、字典数据（先清理后写入，保证可重复执行）
 -- ----------------------------
 delete from sys_dict_data where dict_type in
-  ('wb_grade', 'wb_subject', 'wb_question_type', 'wb_question_difficulty', 'wb_question_status');
+  ('wb_grade', 'wb_question_type', 'wb_question_difficulty', 'wb_question_status',
+   'wb_subject_primary', 'wb_subject_junior', 'wb_subject_senior');
 delete from sys_dict_type where dict_type in
-  ('wb_grade', 'wb_subject', 'wb_question_type', 'wb_question_difficulty', 'wb_question_status');
+  ('wb_grade', 'wb_question_type', 'wb_question_difficulty', 'wb_question_status',
+   'wb_subject_primary', 'wb_subject_junior', 'wb_subject_senior');
 
 insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
 values ('错题年级', 'wb_grade', '0', 'admin', sysdate(), '错题本年级：小学1-6、初中1-3、高中1-3');
 insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
-values ('错题科目', 'wb_subject', '0', 'admin', sysdate(), '错题本九大学科');
+select '错题科目', 'wb_subject', '0', 'admin', sysdate(), '错题本九大学科'
+from dual where not exists (select 1 from sys_dict_type where dict_type = 'wb_subject');
+insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
+values ('小学科目', 'wb_subject_primary', '0', 'admin', sysdate(), '小学阶段科目：语文、数学、英语');
+insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
+values ('初中科目', 'wb_subject_junior', '0', 'admin', sysdate(), '初中阶段科目：语文、数学、英语、物理、化学、政治');
+insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
+values ('高中科目', 'wb_subject_senior', '0', 'admin', sysdate(), '高中阶段科目：九大学科');
 insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
 values ('错题题型', 'wb_question_type', '0', 'admin', sysdate(), '错题题型');
 insert into sys_dict_type (dict_name, dict_type, status, create_by, create_time, remark)
@@ -143,25 +152,76 @@ values (11, '高中二年级', '高中二年级', 'wb_grade', '', 'warning', 'N'
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
 values (12, '高中三年级', '高中三年级', 'wb_grade', '', 'warning', 'N', '0', 'admin', sysdate(), '高中3年级');
 
--- 科目：九科
+-- 科目：九科（已存在则保留，避免影响历史数据）
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (1, '语文', '语文', 'wb_subject', '', 'primary', 'Y', '0', 'admin', sysdate(), '科目-语文');
+select 1, '语文', '语文', 'wb_subject', '', 'primary', 'Y', '0', 'admin', sysdate(), '科目-语文'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '语文');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (2, '数学', '数学', 'wb_subject', '', 'primary', 'N', '0', 'admin', sysdate(), '科目-数学');
+select 2, '数学', '数学', 'wb_subject', '', 'primary', 'N', '0', 'admin', sysdate(), '科目-数学'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '数学');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (3, '英语', '英语', 'wb_subject', '', 'primary', 'N', '0', 'admin', sysdate(), '科目-英语');
+select 3, '英语', '英语', 'wb_subject', '', 'primary', 'N', '0', 'admin', sysdate(), '科目-英语'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '英语');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (4, '物理', '物理', 'wb_subject', '', 'success', 'N', '0', 'admin', sysdate(), '科目-物理');
+select 4, '物理', '物理', 'wb_subject', '', 'success', 'N', '0', 'admin', sysdate(), '科目-物理'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '物理');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (5, '化学', '化学', 'wb_subject', '', 'success', 'N', '0', 'admin', sysdate(), '科目-化学');
+select 5, '化学', '化学', 'wb_subject', '', 'success', 'N', '0', 'admin', sysdate(), '科目-化学'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '化学');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (6, '生物', '生物', 'wb_subject', '', 'success', 'N', '0', 'admin', sysdate(), '科目-生物');
+select 6, '生物', '生物', 'wb_subject', '', 'success', 'N', '0', 'admin', sysdate(), '科目-生物'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '生物');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (7, '历史', '历史', 'wb_subject', '', 'warning', 'N', '0', 'admin', sysdate(), '科目-历史');
+select 7, '历史', '历史', 'wb_subject', '', 'warning', 'N', '0', 'admin', sysdate(), '科目-历史'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '历史');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (8, '政治', '政治', 'wb_subject', '', 'warning', 'N', '0', 'admin', sysdate(), '科目-政治');
+select 8, '政治', '政治', 'wb_subject', '', 'warning', 'N', '0', 'admin', sysdate(), '科目-政治'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '政治');
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
-values (9, '地理', '地理', 'wb_subject', '', 'warning', 'N', '0', 'admin', sysdate(), '科目-地理');
+select 9, '地理', '地理', 'wb_subject', '', 'warning', 'N', '0', 'admin', sysdate(), '科目-地理'
+from dual where not exists (select 1 from sys_dict_data where dict_type = 'wb_subject' and dict_value = '地理');
+
+-- 小学阶段科目：语文、数学、英语
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (1, '语文', '语文', 'wb_subject_primary', '', 'primary', 'Y', '0', 'admin', sysdate(), '小学科目-语文');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (2, '数学', '数学', 'wb_subject_primary', '', 'primary', 'N', '0', 'admin', sysdate(), '小学科目-数学');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (3, '英语', '英语', 'wb_subject_primary', '', 'primary', 'N', '0', 'admin', sysdate(), '小学科目-英语');
+
+-- 初中阶段科目：语文、数学、英语、物理、化学、政治
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (1, '语文', '语文', 'wb_subject_junior', '', 'primary', 'Y', '0', 'admin', sysdate(), '初中科目-语文');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (2, '数学', '数学', 'wb_subject_junior', '', 'primary', 'N', '0', 'admin', sysdate(), '初中科目-数学');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (3, '英语', '英语', 'wb_subject_junior', '', 'primary', 'N', '0', 'admin', sysdate(), '初中科目-英语');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (4, '物理', '物理', 'wb_subject_junior', '', 'success', 'N', '0', 'admin', sysdate(), '初中科目-物理');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (5, '化学', '化学', 'wb_subject_junior', '', 'success', 'N', '0', 'admin', sysdate(), '初中科目-化学');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (6, '政治', '政治', 'wb_subject_junior', '', 'warning', 'N', '0', 'admin', sysdate(), '初中科目-政治');
+
+-- 高中阶段科目：九大学科
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (1, '语文', '语文', 'wb_subject_senior', '', 'primary', 'Y', '0', 'admin', sysdate(), '高中科目-语文');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (2, '数学', '数学', 'wb_subject_senior', '', 'primary', 'N', '0', 'admin', sysdate(), '高中科目-数学');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (3, '英语', '英语', 'wb_subject_senior', '', 'primary', 'N', '0', 'admin', sysdate(), '高中科目-英语');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (4, '物理', '物理', 'wb_subject_senior', '', 'success', 'N', '0', 'admin', sysdate(), '高中科目-物理');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (5, '化学', '化学', 'wb_subject_senior', '', 'success', 'N', '0', 'admin', sysdate(), '高中科目-化学');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (6, '生物', '生物', 'wb_subject_senior', '', 'success', 'N', '0', 'admin', sysdate(), '高中科目-生物');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (7, '历史', '历史', 'wb_subject_senior', '', 'warning', 'N', '0', 'admin', sysdate(), '高中科目-历史');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (8, '政治', '政治', 'wb_subject_senior', '', 'warning', 'N', '0', 'admin', sysdate(), '高中科目-政治');
+insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)
+values (9, '地理', '地理', 'wb_subject_senior', '', 'warning', 'N', '0', 'admin', sysdate(), '高中科目-地理');
 
 -- 题型
 insert into sys_dict_data (dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default, status, create_by, create_time, remark)

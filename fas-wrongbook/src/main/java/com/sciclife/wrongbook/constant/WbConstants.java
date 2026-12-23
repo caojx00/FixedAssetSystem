@@ -23,6 +23,18 @@ public final class WbConstants
     public static final Set<String> SUBJECTS = Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
             "语文", "数学", "英语", "物理", "化学", "生物", "历史", "政治", "地理")));
 
+    /** 小学阶段科目 */
+    public static final Set<String> PRIMARY_SUBJECTS = Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
+            "语文", "数学", "英语")));
+
+    /** 初中阶段科目 */
+    public static final Set<String> JUNIOR_SUBJECTS = Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
+            "语文", "数学", "英语", "物理", "化学", "政治")));
+
+    /** 高中阶段科目 */
+    public static final Set<String> SENIOR_SUBJECTS = Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
+            "语文", "数学", "英语", "物理", "化学", "生物", "历史", "政治", "地理")));
+
     /** 题型 */
     public static final Set<String> QUESTION_TYPES = Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
             "单选题", "多选题", "填空题", "判断题", "解答题", "作文题", "其他")));
@@ -46,5 +58,58 @@ public final class WbConstants
 
     private WbConstants()
     {
+    }
+
+    /**
+     * 按年级前缀获取对应学段科目集合
+     *
+     * @param grade 年级
+     * @return 科目集合，年级未知时返回null
+     */
+    public static Set<String> getSubjectsByGrade(String grade)
+    {
+        if (grade == null)
+        {
+            return null;
+        }
+        if (grade.startsWith("小学"))
+        {
+            return PRIMARY_SUBJECTS;
+        }
+        if (grade.startsWith("初中"))
+        {
+            return JUNIOR_SUBJECTS;
+        }
+        if (grade.startsWith("高中"))
+        {
+            return SENIOR_SUBJECTS;
+        }
+        return null;
+    }
+
+    /**
+     * 获取年级对应学段名称
+     *
+     * @param grade 年级
+     * @return 学段名称
+     */
+    public static String getStageName(String grade)
+    {
+        if (grade != null)
+        {
+            if (grade.startsWith("小学"))
+            {
+                return "小学";
+            }
+            if (grade.startsWith("初中"))
+            {
+                return "初中";
+            }
+            if (grade.startsWith("高中"))
+            {
+                return "高中";
+            }
+        }
+        return "";
     }
 }

@@ -121,7 +121,6 @@ public class WbQuestion extends BaseEntity
         this.difficulty = difficulty;
     }
 
-    @NotBlank(message = "题干不能为空")
     public String getContent()
     {
         return content;

@@ -49,7 +49,7 @@ public class WbQuestionServiceImpl implements IWbQuestionService
     @Override
     public int insertWbQuestion(WbQuestion wbQuestion)
     {
-        validate(wbQuestion);
+        validate(wbQuestion, true);
         if (StringUtils.isEmpty(wbQuestion.getStatus()))
         {
             wbQuestion.setStatus(DEFAULT_STATUS);
@@ -65,7 +65,7 @@ public class WbQuestionServiceImpl implements IWbQuestionService
             throw new ServiceException("错题ID不能为空");
         }
         selectWbQuestionByQuestionId(wbQuestion.getQuestionId());
-        validate(wbQuestion);
+        validate(wbQuestion, false);
         return wbQuestionMapper.updateWbQuestion(wbQuestion);
     }
 
@@ -87,18 +87,33 @@ public class WbQuestionServiceImpl implements IWbQuestionService
      * 校验错题字段
      *
      * @param question 错题
+     * @param insert 是否新增
      */
-    private void validate(WbQuestion question)
+    private void validate(WbQuestion question, boolean insert)
     {
         question.setGrade(StringUtils.trim(question.getGrade()));
         question.setSubject(StringUtils.trim(question.getSubject()));
         question.setQuestionType(StringUtils.trimToNull(question.getQuestionType()));
         question.setDifficulty(StringUtils.trimToNull(question.getDifficulty()));
         question.setStatus(StringUtils.trimToNull(question.getStatus()));
-        question.setContent(StringUtils.trimToNull(question.getContent()));
+        if (insert)
+        {
+            question.setContent(StringUtils.trimToEmpty(question.getContent()));
+        }
+        else if (question.getContent() != null)
+        {
+            question.setContent(StringUtils.trimToEmpty(question.getContent()));
+        }
 
         assertInRange("年级", question.getGrade(), WbConstants.GRADES);
-        assertInRange("科目", question.getSubject(), WbConstants.SUBJECTS);
+        Set<String> allowedSubjects = WbConstants.getSubjectsByGrade(question.getGrade());
+        if (allowedSubjects == null || StringUtils.isEmpty(question.getSubject())
+                || !allowedSubjects.contains(question.getSubject()))
+        {
+            throw new ServiceException(WbConstants.getStageName(question.getGrade()) + "阶段科目只支持"
+                    + StringUtils.join(allowedSubjects, "、")
+                    + (StringUtils.isEmpty(question.getSubject()) ? "" : "，当前为" + question.getSubject()));
+        }
         if (question.getQuestionType() != null)
         {
             assertInRange("题型", question.getQuestionType(), WbConstants.QUESTION_TYPES);
@@ -114,10 +129,6 @@ public class WbQuestionServiceImpl implements IWbQuestionService
         else
         {
             assertInRange("状态", question.getStatus(), WbConstants.QUESTION_STATUSES);
-        }
-        if (StringUtils.isEmpty(question.getContent()))
-        {
-            throw new ServiceException("题干不能为空");
         }
     }
 

@@ -136,7 +136,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="subject != null and subject != ''">subject = #{subject},</if>
 			<if test="questionType != null">question_type = #{questionType},</if>
 			<if test="difficulty != null">difficulty = #{difficulty},</if>
-			<if test="content != null and content != ''">content = #{content},</if>
+			<if test="content != null">content = #{content},</if>
 			<if test="answer != null">answer = #{answer},</if>
 			<if test="analysis != null">analysis = #{analysis},</if>
 			<if test="originalImage != null">original_image = #{originalImage},</if>

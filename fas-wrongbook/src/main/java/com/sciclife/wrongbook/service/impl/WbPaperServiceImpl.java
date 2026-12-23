@@ -61,7 +61,7 @@ public class WbPaperServiceImpl implements IWbPaperService
     public WbPaper generate(WbPaperGenerateRequest request, String createBy, Long deptId)
     {
         String grade = normalizeRequired("年级", request.getGrade(), WbConstants.GRADES);
-        String subject = normalizeRequired("科目", request.getSubject(), WbConstants.SUBJECTS);
+        String subject = normalizeSubject(grade, request.getSubject());
         String includeAnswer = normalizeIncludeAnswer(request.getIncludeAnswer());
         List<WbPaperItem> orderedItems = orderItems(request.getQuestions());
 
@@ -305,6 +305,19 @@ public class WbPaperServiceImpl implements IWbPaperService
         if (!WbPaper.INCLUDE_ANSWER_NO.equals(trimmed) && !WbPaper.INCLUDE_ANSWER_YES.equals(trimmed))
         {
             throw new ServiceException("是否附答案只能传 0 或 1");
+        }
+        return trimmed;
+    }
+
+    private String normalizeSubject(String grade, String value)
+    {
+        String trimmed = StringUtils.trim(value);
+        Set<String> allowed = WbConstants.getSubjectsByGrade(grade);
+        if (allowed == null || StringUtils.isEmpty(trimmed) || !allowed.contains(trimmed))
+        {
+            throw new ServiceException(WbConstants.getStageName(grade) + "阶段科目只支持"
+                    + StringUtils.join(allowed, "、")
+                    + (StringUtils.isEmpty(trimmed) ? "" : "，当前为" + trimmed));
         }
         return trimmed;
     }
