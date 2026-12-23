@@ -2,21 +2,39 @@ import { ApiError, FilePart, FormField, HttpClient } from './HttpClient';
 import { AppConfig } from '../constants/AppConfig';
 import {
   CommonResponse,
-  DeHandwritingBody,
   DeHandwritingResponse,
   LoginBody,
   LoginResponse,
+  PaperGenerateBody,
+  PaperGenerateResponse,
+  PaperInfo,
+  PaperListResponse,
+  PaperDetailResponse,
+  QuestionDetailResponse,
+  QuestionItem,
+  QuestionListResponse,
   QuestionSaveBody,
+  QuestionUpdateBody,
   SplitData,
   SplitResponse
 } from '../model/Types';
 
 /**
- * 错题管理相关接口，路径与后端 fas-fixManage 约定一致：
- * POST /login                          登录，返回 token
- * POST /wrongbook/photo/split          上传照片切题（multipart: file / grade / subject）
- * POST /wrongbook/photo/deHandwriting  去手写（imagePath）
- * POST /wrongbook/question             保存错题
+ * 错题管理与组卷相关接口。
+ *
+ * POST   /login                          登录
+ * GET    /wrongbook/question/list        错题分页列表
+ * GET    /wrongbook/question/{id}        错题详情
+ * POST   /wrongbook/question             新增错题
+ * PUT    /wrongbook/question             修改错题
+ * DELETE /wrongbook/question/{ids}       删除错题
+ * POST   /wrongbook/photo/split          拍照切题
+ * POST   /wrongbook/photo/deHandwriting  去手写
+ * POST   /wrongbook/paper/generate       组卷
+ * GET    /wrongbook/paper/list           试卷分页列表
+ * GET    /wrongbook/paper/{id}           试卷详情
+ * GET    /wrongbook/paper/download/{id}  下载 PDF / Word
+ * DELETE /wrongbook/paper/{ids}          删除试卷
  */
 export class Api {
   /** 登录，成功返回 token */
@@ -47,16 +65,20 @@ export class Api {
     return res.data;
   }
 
-  /** 去手写，返回处理后的图片路径 */
+  /** 去手写，返回处理后的图片路径（后端按表单参数接收 imagePath，路径放在响应顶层） */
   static async deHandwriting(imagePath: string): Promise<string> {
-    const body: DeHandwritingBody = { imagePath: imagePath };
-    const text: string = await HttpClient.postJson('/wrongbook/photo/deHandwriting', body);
+    const form: string = 'imagePath=' + encodeURIComponent(imagePath);
+    const text: string = await HttpClient.postForm('/wrongbook/photo/deHandwriting', form);
     const res = JSON.parse(text) as DeHandwritingResponse;
     Api.ensureOk(res.code, res.msg);
-    if (res.data === undefined || res.data.imagePath.length === 0) {
-      throw new ApiError(-1, '去手写失败：未返回图片');
+    const direct: string = res.imagePath === undefined ? '' : res.imagePath;
+    if (direct.length > 0) {
+      return direct;
     }
-    return res.data.imagePath;
+    if (res.data !== undefined && res.data.imagePath.length > 0) {
+      return res.data.imagePath;
+    }
+    throw new ApiError(-1, '去手写失败：未返回图片');
   }
 
   /** 保存一道错题 */
@@ -64,6 +86,87 @@ export class Api {
     const text: string = await HttpClient.postJson('/wrongbook/question', body);
     const res = JSON.parse(text) as CommonResponse;
     Api.ensureOk(res.code, res.msg);
+  }
+
+  /** 错题分页列表，条件为空时传空串表示不过滤 */
+  static async listQuestions(pageNum: number, pageSize: number, grade: string,
+    subject: string, keyword: string): Promise<QuestionListResponse> {
+    const path: string = '/wrongbook/question/list?pageNum=' + pageNum +
+      '&pageSize=' + pageSize +
+      '&grade=' + encodeURIComponent(grade) +
+      '&subject=' + encodeURIComponent(subject) +
+      '&keyword=' + encodeURIComponent(keyword);
+    const text: string = await HttpClient.getJson(path);
+    const res = JSON.parse(text) as QuestionListResponse;
+    Api.ensureOk(res.code, res.msg);
+    return res;
+  }
+
+  /** 错题详情 */
+  static async getQuestion(id: number): Promise<QuestionItem> {
+    const text: string = await HttpClient.getJson('/wrongbook/question/' + id);
+    const res = JSON.parse(text) as QuestionDetailResponse;
+    Api.ensureOk(res.code, res.msg);
+    if (res.data === undefined) {
+      throw new ApiError(-1, '题目不存在或已被删除');
+    }
+    return res.data;
+  }
+
+  /** 修改错题 */
+  static async updateQuestion(body: QuestionUpdateBody): Promise<void> {
+    const text: string = await HttpClient.putJson('/wrongbook/question', body);
+    const res = JSON.parse(text) as CommonResponse;
+    Api.ensureOk(res.code, res.msg);
+  }
+
+  /** 删除错题，ids 支持逗号分隔的多个 id */
+  static async deleteQuestions(ids: string): Promise<void> {
+    const text: string = await HttpClient.deleteJson('/wrongbook/question/' + ids);
+    const res = JSON.parse(text) as CommonResponse;
+    Api.ensureOk(res.code, res.msg);
+  }
+
+  /** 组卷，成功时尽量返回后端生成的试卷信息 */
+  static async generatePaper(body: PaperGenerateBody): Promise<PaperInfo | null> {
+    const text: string = await HttpClient.postJson('/wrongbook/paper/generate', body);
+    const res = JSON.parse(text) as PaperGenerateResponse;
+    Api.ensureOk(res.code, res.msg);
+    return res.data === undefined ? null : res.data;
+  }
+
+  /** 试卷分页列表 */
+  static async listPapers(pageNum: number, pageSize: number, title: string): Promise<PaperListResponse> {
+    const path: string = '/wrongbook/paper/list?pageNum=' + pageNum +
+      '&pageSize=' + pageSize +
+      '&title=' + encodeURIComponent(title);
+    const text: string = await HttpClient.getJson(path);
+    const res = JSON.parse(text) as PaperListResponse;
+    Api.ensureOk(res.code, res.msg);
+    return res;
+  }
+
+  /** 试卷详情 */
+  static async getPaper(id: number): Promise<PaperInfo> {
+    const text: string = await HttpClient.getJson('/wrongbook/paper/' + id);
+    const res = JSON.parse(text) as PaperDetailResponse;
+    Api.ensureOk(res.code, res.msg);
+    if (res.data === undefined) {
+      throw new ApiError(-1, '试卷不存在或已被删除');
+    }
+    return res.data;
+  }
+
+  /** 删除试卷 */
+  static async deletePapers(ids: string): Promise<void> {
+    const text: string = await HttpClient.deleteJson('/wrongbook/paper/' + ids);
+    const res = JSON.parse(text) as CommonResponse;
+    Api.ensureOk(res.code, res.msg);
+  }
+
+  /** 下载试卷文件（pdf / word），返回二进制内容，需要调用方自行落盘 */
+  static async downloadPaper(id: number, format: string): Promise<ArrayBuffer> {
+    return HttpClient.download('/wrongbook/paper/download/' + id + '?format=' + format);
   }
 
   /** RuoYi 约定 code === 200 为成功，其余按失败处理 */

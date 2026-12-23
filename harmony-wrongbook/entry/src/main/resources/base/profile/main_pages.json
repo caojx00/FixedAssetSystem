@@ -2,6 +2,9 @@
   "src": [
     "pages/Login",
     "pages/Home",
-    "pages/SplitResult"
+    "pages/SplitResult",
+    "pages/QuestionDetail",
+    "pages/PaperCreate",
+    "pages/PaperDetail"
   ]
 }

@@ -1,9 +1,10 @@
-# 错题管理 HarmonyOS 客户端（第一版）
+# 错题管理 HarmonyOS 客户端（第二版）
 
-固定资产管理系统仓库内的独立鸿蒙工程，用于「拍照 → 自动切题 → 去手写 → 保存错题」的核心闭环。
+固定资产管理系统仓库内的独立鸿蒙工程。第一版完成「登录 → 拍照切题 → 去手写 → 保存」闭环，
+第二版补上「错题本 → 组卷 → 试卷（下载/分享）」与首页底部导航。
+
 技术栈：HarmonyOS NEXT、Stage 模型、ArkTS / ArkUI，最低 API 12。
-
-本轮不含错题本列表与组卷，下一轮补充。
+接口契约已与仓库后端 `fas-wrongbook` 模块（`WbQuestionController` / `WbPaperController` / `WbPhotoController`）核对。
 
 ## 1. 环境版本
 
@@ -28,7 +29,7 @@ static readonly BASE_URL: string = 'http://192.168.1.100:8080';
 - 结尾不要带 `/`，接口路径内部已按 `/login`、`/wrongbook/...` 拼接。
 - 真机：填电脑在同一局域网内的 IP，手机与电脑同网段，且后端 8080 端口可访问。
 - 模拟器：宿主机的回环地址一般用 `http://10.0.2.2:8080`。
-- 后端返回的图片是相对路径（如 `/profile/wrongbook/xxx.jpg`），由 `common/utils/UrlUtil.ets` 自动拼成 `BASE_URL + /profile/...`；如果后端返回的是完整 URL 则原样使用。
+- 后端返回的图片是相对路径（如 `/profile/wrongbook/xxx.jpg`），由 `common/utils/UrlUtil.ets` 自动拼成 `BASE_URL + /profile/...`；如果后端返回完整 URL 则原样使用。
 - 当前为 HTTP 明文访问，HarmonyOS 默认允许明文 HTTP（`cleartextTrafficPermitted` 默认 true），因此没有额外加 `network_config`。
 
 ## 3. 构建与运行
@@ -54,90 +55,156 @@ harmony-wrongbook/
 │   ├── app.json5                       # bundleName / 版本 / 图标
 │   └── resources/base/                 # 应用级 string 与图标
 ├── build-profile.json5                 # 工程级构建配置（compatibleSdkVersion 5.0.0(12)）
-├── hvigorfile.ts
-├── oh-package.json5
-├── hvigor/hvigor-config.json5
+├── hvigorfile.ts / oh-package.json5 / hvigor/
 └── entry/
-    ├── build-profile.json5
-    ├── hvigorfile.ts
-    ├── oh-package.json5
-    ├── obfuscation-rules.txt
+    ├── build-profile.json5 / hvigorfile.ts / oh-package.json5 / obfuscation-rules.txt
     └── src/main/
         ├── module.json5                # 入口 Ability、页面、INTERNET 权限
         ├── ets/
         │   ├── entryability/EntryAbility.ets
         │   ├── pages/
-        │   │   ├── Login.ets           # 登录页
-        │   │   ├── Home.ets            # 首页：拍照/选图 + 年级科目 + 上传切题
-        │   │   └── SplitResult.ets     # 切题结果：题块卡片、去手写、保存
-        │   ├── components/TagSelector.ets
+        │   │   ├── Login.ets           # 登录
+        │   │   ├── Home.ets            # 首页容器：底部导航（拍照/错题本/试卷）
+        │   │   ├── SplitResult.ets     # 切题结果：题块勾选、去手写、保存
+        │   │   ├── QuestionDetail.ets  # 错题详情：图片对比、编辑、删除
+        │   │   ├── PaperCreate.ets     # 组卷：排序、分值、标题、附答案
+        │   │   └── PaperDetail.ets     # 试卷详情：题目列表、下载 PDF/Word、分享、删除
+        │   ├── components/
+        │   │   ├── PhotoPanel.ets          # 拍照面板（首页 tab1）
+        │   │   ├── QuestionListPanel.ets   # 错题本列表（首页 tab2）
+        │   │   ├── PaperListPanel.ets      # 试卷列表（首页 tab3）
+        │   │   └── TagSelector.ets         # 横向标签选择器
         │   └── common/
-        │       ├── constants/AppConfig.ets    # 后端地址等常量
+        │       ├── constants/AppConfig.ets    # 后端地址、超时、分页大小
         │       ├── constants/Theme.ets        # 颜色与圆角
-        │       ├── constants/Options.ets      # 年级/科目/题型/难度
+        │       ├── constants/Options.ets      # 年级/科目/题型/难度（与后端白名单一致）
         │       ├── model/Types.ets            # 接口出入参类型
-        │       ├── net/HttpClient.ets         # 统一请求、token 注入、错误提示
-        │       ├── net/Api.ets                # 四个业务接口封装
+        │       ├── net/HttpClient.ets         # 统一请求、token 注入、multipart、表单、二进制下载
+        │       ├── net/Api.ets                # 全部业务接口封装
         │       ├── store/UserStore.ets        # token 持久化（preferences）
         │       ├── store/SessionStore.ets     # 单次切题会话数据
-        │       └── utils/{ImageUtil,UrlUtil,Toast}.ets
+        │       ├── store/PaperDraftStore.ets  # 组卷草稿（勾选的题目）
+        │       └── utils/{ImageUtil,UrlUtil,FileUtil,ShareUtil,Toast}.ets
         └── resources/base/{element,media,profile}
 ```
 
-## 5. 接口对接
+## 5. 功能范围
+
+本轮新增：
+
+- **错题本**：年级/科目标签筛选 + 关键字搜索 + 上拉自动分页；卡片展示缩略图与标签；勾选题目后可「去组卷」。
+- **错题详情**：带笔迹原图与去手写图左右对比、题干、答案、解析；支持编辑（题干/答案/解析/题型/难度）与删除。
+- **组卷**：从错题本勾选的题目进入，可上移/下移调整顺序、逐题设分值，填写标题、年级、科目、是否附答案，
+  生成后跳转试卷详情展示试卷信息与题目列表。
+- **试卷**：试卷列表（分页、删除）、详情、下载 PDF / Word 到应用缓存目录并拉起系统分享面板、删除。
+- **首页**：底部导航串起「拍照 / 错题本 / 试卷」，切换 tab 或页面重新显示时自动刷新列表。
+
+未包含：错题统计图表、批量导入导出、离线缓存、多图连拍。
+
+## 6. 接口对接
 
 后端基址 `BASE_URL`，所有请求自动带 `Authorization: Bearer <token>`（与 RuoYi `Constants.TOKEN_PREFIX` 一致）。
 
 | 功能 | 方法与路径 | 请求 | 使用到的返回 |
 | --- | --- | --- | --- |
-| 登录 | `POST /login` | JSON `{ username, password }` | 顶层 `token`（RuoYi 约定 `code=200` 为成功） |
-| 拍照切题 | `POST /wrongbook/photo/split` | multipart：`file`（jpg）、`grade`、`subject` | `data.photo`、`data.photoId`（可选）、`data.blocks[]`（`index`/`text`/`imagePath`/`left`/`top`/`width`/`height`） |
-| 去手写 | `POST /wrongbook/photo/deHandwriting` | JSON `{ imagePath }` | `data.imagePath` |
-| 保存错题 | `POST /wrongbook/question` | JSON `{ grade, subject, content, answer, analysis, questionType, difficulty, originalImage, cleanImage, photoId }` | `code` / `msg` |
+| 登录 | `POST /login` | JSON `{ username, password }` | 顶层 `token` |
+| 拍照切题 | `POST /wrongbook/photo/split` | multipart：`file`、`grade`、`subject` | `data.photo`（拍照记录对象）、`data.blocks[]` |
+| 去手写 | `POST /wrongbook/photo/deHandwriting` | 表单参数 `imagePath` | 顶层 `imagePath`（兼容 `data.imagePath`） |
+| 新增错题 | `POST /wrongbook/question` | JSON `{ grade, subject, content, answer, analysis, questionType, difficulty, originalImage, cleanImage, photoId }` | `code` / `msg` |
+| 错题列表 | `GET /wrongbook/question/list` | query `pageNum`、`pageSize`、`grade`、`subject`、`keyword` | `rows[]`、`total` |
+| 错题详情 | `GET /wrongbook/question/{questionId}` | 路径参数 | `data`（`WbQuestion`） |
+| 修改错题 | `PUT /wrongbook/question` | JSON `WbQuestion`，主键 `questionId` | `code` / `msg` |
+| 删除错题 | `DELETE /wrongbook/question/{questionIds}` | 路径参数，可逗号分隔 | `code` / `msg` |
+| 组卷 | `POST /wrongbook/paper/generate` | JSON `{ title, grade, subject, includeAnswer("1"/"0"), questions: [{ questionId, sortNo, score }] }` | `data`（`WbPaper`，含 `paperId`，不含题目明细） |
+| 试卷列表 | `GET /wrongbook/paper/list` | query `pageNum`、`pageSize`、`title` | `rows[]`、`total` |
+| 试卷详情 | `GET /wrongbook/paper/{paperId}` | 路径参数 | `data`（`WbPaper`，`questions[]` 内每题带 `question` 明细） |
+| 下载试卷 | `GET /wrongbook/paper/download/{paperId}?format=pdf\|word` | 需 token（请求头） | 二进制流（pdf / docx） |
+| 删除试卷 | `DELETE /wrongbook/paper/{paperIds}` | 路径参数，可逗号分隔 | `code` / `msg` |
 
 实现要点：
 
-- 网络层统一走 `@kit.NetworkKit` 的 `http`，`multiFormDataList` 实现 multipart（API 11+），不需要额外上传权限，只需 `ohos.permission.INTERNET`。
-- 相机用 `cameraPicker.pick()`（系统相机 Picker，无相机权限）、相册用 `photoAccessHelper.PhotoViewPicker`（无相册权限）；返回的媒体库 uri 会先用 `fileIo` 复制到 `context.cacheDir`，再把沙箱路径交给 `filePath` 上传（`http` 的 `filePath` 只支持应用沙箱路径）。
-- token 用 `@kit.ArkData` 的 `preferences` 持久化，登录页启动时判断：有 token 直接进首页。
-- 所有异常统一抛 `ApiError`，页面用 `Toast` 展示中文提示；HTTP 401 会清除本地 token 并提示重新登录。
+- 列表响应按 RuoYi `TableDataInfo` 解析（`rows` + `total`），分页参数 `pageNum` / `pageSize`。
+- 错题主键是 `questionId`，试卷主键是 `paperId`；组卷题序字段是 `sortNo`（不是 `sort`）。
+- `deHandwriting` 后端用 `@RequestParam` 接收，客户端以 `application/x-www-form-urlencoded` 提交 `imagePath`。
+- 切题返回的 `data.photo` 是拍照记录对象（`photoId`、`imagePath`），保存错题时回传 `photoId`。
+- 年级/科目/题型/难度必须落在后端 `WbConstants` 白名单内，客户端选项已与之逐项对齐。
+- 下载走 `http` 的 `ARRAY_BUFFER` 返回类型，同样带 `Authorization` 头；拿到二进制后写入 `context.cacheDir`。
+- 分享用 Share Kit：`fileUri.getUriFromPath()` 转应用文件 uri，`systemShare.ShareController` 拉起系统面板。
+- 删除被试卷引用的错题时后端会拒绝（`所选错题已被试卷引用…`），客户端直接展示后端 `msg`。
 
-### 需要后端确认的假设
+### 字段与取值约定
 
-1. `photoId` 优先取 `data.photoId`；若没有该字段，且 `data.photo` 是纯数字则当作 id，否则传 0。
-2. 未做去手写的题，`cleanImage` 传空字符串（不会把原图重复传给 `cleanImage`）。
-3. `questionType` / `difficulty` 默认值为「未分类」「未标注」，可在结果页每题内修改。
-4. 登录验证码：仓库 `sql/ry_20260417.sql` 的 `sys_config` 里 `sys.account.captchaEnabled` 默认是 `true`，`SysLoginService.validateCaptcha` 会校验 `code`/`uuid`。本版登录只传账号密码，联调前需要把该参数改为 `false`（系统管理 → 参数设置），或后端为 App 提供免验证码登录接口。
-5. 当前仓库分支中未包含 `/wrongbook/**` 接口实现，本客户端按上述契约开发，联调前请确认字段名一致。
+| 项 | 取值 |
+| --- | --- |
+| 年级 `grade` | 小学一年级 ~ 小学六年级、初中一年级 ~ 初中三年级、高中一年级 ~ 高中三年级 |
+| 科目 `subject` | 语文、数学、英语、物理、化学、生物、历史、政治、地理 |
+| 题型 `questionType` | 单选题、多选题、填空题、判断题、解答题、作文题、其他（默认「其他」） |
+| 难度 `difficulty` | 简单、中等、困难（默认「中等」） |
+| 附答案 `includeAnswer` | `"1"` 附答案，`"0"` 不附答案 |
 
-## 6. 页面与自测路径
+### 仍需注意
 
-1. 登录页：输入账号密码 → 提示「登录成功」→ 进入首页；再次冷启动应直接进首页（token 已落盘）；密码错误时展示后端 `msg`。
-2. 首页：顶部横向标签选年级、科目；点「拍照」或「从相册选择」得到预览图；未选图时「上传并切题」为禁用态。
-3. 上传：全屏 loading「正在上传并切题…」→ 成功后进入切题结果页；无题块时提示「没有识别到题目，请换个角度重拍」。
-4. 结果页：默认全选，可逐题勾选/取消；卡片显示题块图与识别文本（超长可展开）；点「补充答案与解析」可填答案、解析并选题型/难度。
-5. 去手写：勾选后点「去手写」，卡片变为「原图 / 去手写」左右对比。
-6. 保存：点「保存错题」逐题保存，成功后弹窗提示「已保存 N 道错题」，可「继续拍下一张」回到首页并清空上一张照片。
-7. 退出登录：首页右上角「退出」→ 确认后清除 token 回到登录页。
+1. 后端接口都有 `@PreAuthorize`（如 `wb:question:list`、`wb:paper:download`），登录账号需要有对应菜单权限，否则返回 403。
+2. 登录验证码：`sql/ry_20260417.sql` 的 `sys_config` 里 `sys.account.captchaEnabled` 默认 `true`，本版登录只传账号密码，联调前需要改为 `false`。
+3. 下载文件名由客户端拼接（`paper_<id>_<时间戳>.pdf|.docx`），未解析 `Content-Disposition`；后端固定产出 `.docx`。
+4. 组卷返回的 `data.paperId` 用于跳转试卷详情；若返回缺失，客户端提示「试卷已生成」后返回上一页。
 
-## 7. 已知未验证项
+## 7. 页面与自测路径
 
-沙箱内没有 DevEco Studio 与 HarmonyOS SDK，本工程**未经过编译与真机运行**，以下内容在落地时需重点验证：
+1. **登录**：账号密码登录 → 进入首页；再次冷启动直接进首页（token 已落盘）；密码错误展示后端 `msg`。
+2. **拍照**（tab1）：选年级科目 → 拍照/相册 → 预览 → 「上传并切题」→ 切题结果页；默认全选，
+   可逐题勾选、补充答案解析、去手写（原图/去手写左右对比）、保存；保存成功可「继续拍下一张」。
+3. **错题本**（tab2）：切换年级/科目标签或输入关键字后点「搜索」；列表上拉到底自动加载下一页；
+   点卡片进入详情；勾选若干题后底部出现「已选 N 题 / 去组卷」。
+4. **错题详情**：查看原图与去手写对比、题干、答案、解析；点「编辑」修改题干/答案/解析与题型难度，
+   「保存」调用 PUT；「删除这道错题」二次确认后删除并返回（被试卷引用时展示后端提示）。
+5. **组卷**：错题本勾选 →「去组卷」→ 填标题、选年级科目、设置是否附答案 → 逐题改分值、
+   用 ↑/↓ 调整顺序（总分实时汇总）→「生成试卷」→ 跳转试卷详情。
+6. **试卷**（tab3）：列表分页；点卡片进详情；详情底部「下载 PDF / 下载 Word」→ 下载到缓存后拉起系统分享；
+   详情右上「删除」二次确认后删除并返回。
+7. **退出登录**：首页右上角「退出」→ 确认后清除 token 回到登录页。
 
-1. 工程能否 Sync / 编译通过（`build-profile.json5`、`hvigorfile.ts`、`module.json5` 的字段按 API 12 规范手写）。
+## 8. 分享能力依赖
+
+- **Share Kit**：`import { systemShare } from '@kit.ShareKit'`，使用 `systemShare.SharedData` 与
+  `systemShare.ShareController.show(context, options)` 拉起系统分享面板（起始版本 API 11，API 12 可用）。
+- **Core File Kit**：`fileUri.getUriFromPath()` 把应用沙箱文件转成可分享的应用文件 uri。
+- **ArkData**：`uniformTypeDescriptor` 提供 utd 类型（`PDF`、`WORDPROCESSINGML_DOCUMENT`）。
+- 权限：分享与系统 Picker 均不需要额外权限，工程只声明 `ohos.permission.INTERNET`。
+
+## 9. 真机联调步骤
+
+1. 后端启动 `fas-admin`（8080），MySQL / Redis 就绪；把 `sys.account.captchaEnabled` 改为 `false`。
+2. 执行 `sql/wb_init.sql` 初始化错题表；确认当前分支已包含 `fas-wrongbook` 模块。
+3. 在系统管理 → 角色里给登录账号勾选错题拍照、错题管理、组卷、试卷下载/删除等菜单权限（对应 `wb:*` 权限串）。
+4. 手机与电脑连同一 Wi-Fi，改 `AppConfig.BASE_URL` 为电脑局域网 IP。
+5. DevEco 打开工程 → Sync → 自动签名 → Run 到真机。
+6. 依次验证：登录 → 拍照切题 → 保存 → 错题本出现该题 → 详情编辑/删除（未被引用时）→ 勾选组卷 → 试卷列表 → 下载 PDF → 分享。
+7. 关注 HiLog 中 `WrongBook` 标签与后端访问日志，核对请求体字段（重点：`questionId`、`paperId`、`includeAnswer`、`sortNo`）。
+8. 若下载失败，确认响应是二进制流而非 JSON 错误体（403 时多为权限缺失）。
+
+## 10. 已知未验证项
+
+沙箱内没有 DevEco Studio 与 HarmonyOS SDK，本工程**未经过编译与真机运行**，以下内容需重点验证：
+
+1. 工程能否 Sync / 编译通过（`build-profile.json5`、`hvigorfile.ts`、`module.json5` 按 API 12 规范手写）。
 2. 工程未包含 hvigor 包装脚本，首次 Sync 若提示缺少 `hvigorw`，按 IDE 提示生成或用 DevEco 自带工具链构建。
-3. `cameraPicker.pick()` 在模拟器上可能不可用（模拟器无相机），需真机验证；用户取消时 `resultCode = -1`，代码按取消处理。
-4. 从 `photoAccessHelper` 返回的 `file://media/...` uri 用 `fileIo.openSync` 复制的兼容性；若个别机型读取失败，需要改为 `photoAccessHelper.getAssets` 获取 fd。
-5. `http` 的 `multiFormDataList` 上传 multipart 时，文本字段默认 `text/plain` 且未显式声明 charset，后端若强校验编码需微调。
-6. RuoYi 的 `/login` 默认开启验证码（`sys.account.captchaEnabled=true`），未关闭时 App 登录会被拦截，见上一节假设 4。
-7. `VITE`/`/prod-api` 这类 Web 端基址概念在 App 内不适用，全部由 `BASE_URL` 统一控制。
-8. 未实现 token 自动续期、下拉刷新、错题本列表、组卷（后续版本）；token 失效（HTTP 401）时仅清空本地 token 并提示，不自动跳转登录页。
-9. 大图（>10MB）上传耗时与后台切题超时（当前上传读取超时 120s）；如后端切题更慢，需调大 `AppConfig.UPLOAD_TIMEOUT`。
-10. 页面未做平板/折叠屏专项适配，仅按手机竖屏排版。
-11. 应用图标为脚本生成的纯色 PNG（非分层图标），若上架审核要求 layered_image 需替换 `AppScope/resources/base/media/app_icon.png`。
+3. `cameraPicker.pick()` 在模拟器上可能不可用；用户取消时 `resultCode = -1`，代码按取消处理。
+4. Picker 返回的 `file://media/...` uri 用 `fileIo.openSync` 复制的兼容性；个别机型读取失败需改用 `photoAccessHelper.getAssets` 取 fd。
+5. `http` 的 `multiFormDataList` 上传 multipart 时，文本字段默认 `text/plain` 且未显式声明 charset；若后端出现年级/科目乱码需改为带 charset 的写法。
+6. RuoYi 的 `/login` 默认开启验证码，未关闭时 App 登录会被拦截，见第 6 节。
+7. 分享面板在真机上的表现（`systemShare` 类型匹配、目标应用接收）未验证。
+8. 二进制下载大小限制与超时（当前读取超时 120s），超大试卷需调大 `AppConfig.UPLOAD_TIMEOUT`。
+9. 列表上拉加载依赖 `List.onReachEnd`，数据不足一屏时不会触发；此时可用搜索/切换标签刷新。
+10. 底部导航切换 tab 会触发两个列表面板各刷新一次（`tick` 递增），未做请求去抖。
+11. 从详情页返回列表会重新加载并清空勾选（`reload` 时 `selectedItems` 置空），如需保留勾选需把选择状态上提。
+12. 未实现 token 自动续期；token 失效（HTTP 401）时仅清空本地 token 并提示，不自动跳转登录页。
+13. 页面未做平板/折叠屏专项适配；应用图标为脚本生成的纯色 PNG（非分层图标）。
 
-## 8. 代码约定
+## 11. 代码约定
 
 - 文案全部中文；颜色、圆角集中在 `Theme.ets`，不散落在页面里。
 - 不写死账号密码、token、密钥；接口地址只出现在 `AppConfig.BASE_URL`。
-- 使用 API 12 可用的接口：`photoAccessHelper.PhotoViewPicker`（未用 API 12 已废弃的 `@ohos.file.picker`）、`cameraPicker`、`http.multiFormDataList`、`preferences`。
+- 使用 API 12 可用接口：`photoAccessHelper.PhotoViewPicker`（未用 API 12 已废弃的 `@ohos.file.picker`）、
+  `cameraPicker`、`http.multiFormDataList`、`preferences`、`systemShare`。
+- 列表页统一 `pageNum` / `pageSize` 分页，空结果与加载中都有占位提示。

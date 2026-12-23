@@ -1,0 +1,327 @@
+import { router } from '@kit.ArkUI';
+import { GRADE_OPTIONS, SUBJECT_OPTIONS } from '../common/constants/Options';
+import { Theme } from '../common/constants/Theme';
+import { PaperGenerateBody, PaperInfo, PaperQuestionInput, QuestionItem } from '../common/model/Types';
+import { Api } from '../common/net/Api';
+import { PaperDraftStore } from '../common/store/PaperDraftStore';
+import { Toast } from '../common/utils/Toast';
+import { TagSelector } from '../components/TagSelector';
+
+/** 组卷：从错题本勾选的题目，调整顺序、逐题设分值后生成试卷 */
+@Entry
+@Component
+struct PaperCreatePage {
+  @State items: QuestionItem[] = [];
+  @State scores: string[] = [];
+  @State title: string = '';
+  @State grade: string = '';
+  @State subject: string = '';
+  @State includeAnswer: boolean = true;
+  @State submitting: boolean = false;
+
+  aboutToAppear(): void {
+    if (PaperDraftStore.isEmpty()) {
+      Toast.show('请先在错题本勾选题目');
+      router.back();
+      return;
+    }
+    const items: QuestionItem[] = PaperDraftStore.questions.slice();
+    const scores: string[] = [];
+    for (let i = 0; i < items.length; i++) {
+      scores.push('5');
+    }
+    this.items = items;
+    this.scores = scores;
+    this.grade = PaperDraftStore.grade.length > 0 ? PaperDraftStore.grade : GRADE_OPTIONS[2];
+    this.subject = PaperDraftStore.subject.length > 0 ? PaperDraftStore.subject : SUBJECT_OPTIONS[1];
+    this.title = this.grade + this.subject + '错题练习';
+  }
+
+  private parseScore(text: string): number {
+    const value: number = Number(text);
+    if (Number.isNaN(value) || value <= 0) {
+      return 0;
+    }
+    return value;
+  }
+
+  private totalScore(): number {
+    let total: number = 0;
+    for (let i = 0; i < this.scores.length; i++) {
+      total += this.parseScore(this.scores[i]);
+    }
+    return total;
+  }
+
+  private move(index: number, offset: number): void {
+    const target: number = index + offset;
+    if (target < 0 || target >= this.items.length) {
+      return;
+    }
+    const items: QuestionItem[] = this.items.slice();
+    const item: QuestionItem = items[index];
+    items[index] = items[target];
+    items[target] = item;
+    this.items = items;
+
+    const scores: string[] = this.scores.slice();
+    const score: string = scores[index];
+    scores[index] = scores[target];
+    scores[target] = score;
+    this.scores = scores;
+  }
+
+  private async generate(): Promise<void> {
+    const title: string = this.title.trim();
+    if (title.length === 0) {
+      Toast.show('请填写试卷标题');
+      return;
+    }
+    if (this.grade.length === 0 || this.subject.length === 0) {
+      Toast.show('请选择年级和科目');
+      return;
+    }
+    const questions: PaperQuestionInput[] = [];
+    for (let i = 0; i < this.items.length; i++) {
+      const score: number = this.parseScore(this.scores[i]);
+      if (score <= 0) {
+        Toast.show('第 ' + (i + 1) + ' 题的分值需大于 0');
+        return;
+      }
+      questions.push({
+        questionId: this.items[i].questionId,
+        sortNo: i + 1,
+        score: score
+      });
+    }
+    const body: PaperGenerateBody = {
+      title: title,
+      grade: this.grade,
+      subject: this.subject,
+      includeAnswer: this.includeAnswer ? '1' : '0',
+      questions: questions
+    };
+
+    this.submitting = true;
+    try {
+      const paper: PaperInfo | null = await Api.generatePaper(body);
+      PaperDraftStore.reset();
+      if (paper === null || !(paper.paperId > 0)) {
+        Toast.show('试卷已生成');
+        router.back();
+        return;
+      }
+      const params: Record<string, number> = { 'id': paper.paperId };
+      Toast.show('试卷已生成');
+      router.replaceUrl({ url: 'pages/PaperDetail', params: params });
+    } catch (err) {
+      const error = err as Error;
+      Toast.show(error.message.length > 0 ? error.message : '生成试卷失败');
+    } finally {
+      this.submitting = false;
+    }
+  }
+
+  @Builder
+  headerBar() {
+    Row({ space: 6 }) {
+      Text('‹')
+        .fontSize(28)
+        .fontColor(Theme.TEXT)
+        .padding({ left: 6, right: 6 })
+        .onClick(() => {
+          router.back();
+        })
+      Text('组卷')
+        .fontSize(17)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(Theme.TEXT)
+        .layoutWeight(1)
+      Text('共 ' + this.items.length + ' 题')
+        .fontSize(12)
+        .fontColor(Theme.TEXT_SUB)
+        .padding({ right: 8 })
+    }
+    .width('100%')
+    .padding({ left: 8, right: 10, top: 6, bottom: 6 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  questionRow(index: number) {
+    Row({ space: 10 }) {
+      Column({ space: 4 }) {
+        Row({ space: 6 }) {
+          Text('第 ' + (index + 1) + ' 题')
+            .fontSize(12)
+            .fontColor(Theme.PRIMARY)
+          Text('\u2191')
+            .fontSize(13)
+            .fontColor(index === 0 ? Theme.TEXT_WEAK : Theme.TEXT_SUB)
+            .padding(4)
+            .onClick(() => {
+              this.move(index, -1);
+            })
+          Text('\u2193')
+            .fontSize(13)
+            .fontColor(index === this.items.length - 1 ? Theme.TEXT_WEAK : Theme.TEXT_SUB)
+            .padding(4)
+            .onClick(() => {
+              this.move(index, 1);
+            })
+        }
+
+        Text(this.items[index].content)
+          .width('100%')
+          .fontSize(13)
+          .fontColor(Theme.TEXT)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      TextInput({ text: this.scores[index] })
+        .width(56)
+        .height(36)
+        .type(InputType.Number)
+        .textAlign(TextAlign.Center)
+        .fontSize(13)
+        .backgroundColor(Theme.BG)
+        .borderRadius(8)
+        .onChange((value: string) => {
+          this.scores[index] = value;
+        })
+
+      Text('分')
+        .fontSize(11)
+        .fontColor(Theme.TEXT_SUB)
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor(Theme.CARD)
+    .borderRadius(Theme.RADIUS)
+    .alignItems(VerticalAlign.Center)
+  }
+
+  build() {
+    Column() {
+      this.headerBar()
+
+      Scroll() {
+        Column({ space: 12 }) {
+          Column({ space: 8 }) {
+            Text('试卷标题')
+              .fontSize(12)
+              .fontColor(Theme.TEXT_SUB)
+            TextInput({ placeholder: '请输入试卷标题', text: this.title })
+              .width('100%')
+              .height(42)
+              .fontSize(14)
+              .backgroundColor(Theme.BG)
+              .borderRadius(10)
+              .padding({ left: 12, right: 12 })
+              .onChange((value: string) => {
+                this.title = value;
+              })
+
+            Row() {
+              Text('附加答案')
+                .fontSize(13)
+                .fontColor(Theme.TEXT)
+                .layoutWeight(1)
+              Switch({ type: SwitchType.Switch, isOn: this.includeAnswer })
+                .selectedColor(Theme.PRIMARY)
+                .onChange((value: boolean) => {
+                  this.includeAnswer = value;
+                })
+            }
+            .width('100%')
+            .margin({ top: 4 })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .padding(14)
+          .backgroundColor(Theme.CARD)
+          .borderRadius(Theme.RADIUS)
+
+          Column({ space: 6 }) {
+            Text('年级')
+              .fontSize(12)
+              .fontColor(Theme.TEXT_SUB)
+            TagSelector({
+              options: GRADE_OPTIONS,
+              selected: this.grade,
+              onSelect: (value: string) => {
+                this.grade = value;
+              }
+            })
+            Text('科目')
+              .fontSize(12)
+              .fontColor(Theme.TEXT_SUB)
+              .margin({ top: 4 })
+            TagSelector({
+              options: SUBJECT_OPTIONS,
+              selected: this.subject,
+              onSelect: (value: string) => {
+                this.subject = value;
+              }
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .padding({ top: 10, bottom: 10 })
+          .backgroundColor(Theme.CARD)
+          .borderRadius(Theme.RADIUS)
+
+          Column({ space: 10 }) {
+            ForEach(this.items, (item: QuestionItem, index: number) => {
+              this.questionRow(index)
+            }, (item: QuestionItem, index: number) => 'create-' + index + '-' + item.questionId)
+          }
+          .width('100%')
+          .padding({ bottom: 8 })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 4, bottom: 16 })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+
+      Row({ space: 12 }) {
+        Column({ space: 2 }) {
+          Text('共 ' + this.items.length + ' 题')
+            .fontSize(12)
+            .fontColor(Theme.TEXT)
+          Text('总分 ' + this.totalScore())
+            .fontSize(11)
+            .fontColor(Theme.TEXT_SUB)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button(this.submitting ? '生成中…' : '生成试卷')
+          .height(44)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(Color.White)
+          .backgroundColor(Theme.PRIMARY)
+          .borderRadius(22)
+          .padding({ left: 24, right: 24 })
+          .enabled(!this.submitting)
+          .onClick(() => {
+            this.generate();
+          })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 10, bottom: 14 })
+      .backgroundColor(Theme.CARD)
+      .borderRadius({ topLeft: 20, topRight: 20 })
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Theme.BG)
+  }
+}

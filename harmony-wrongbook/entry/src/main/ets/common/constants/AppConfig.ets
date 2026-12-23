@@ -27,4 +27,7 @@ export class AppConfig {
 
   /** 上传文件时使用的表单字段名，需与后端一致 */
   static readonly FIELD_FILE: string = 'file';
+
+  /** 列表页每页条数 */
+  static readonly PAGE_SIZE: number = 10;
 }

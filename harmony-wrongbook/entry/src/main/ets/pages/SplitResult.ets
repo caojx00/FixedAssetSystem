@@ -1,5 +1,10 @@
 import { router } from '@kit.ArkUI';
-import { DIFFICULTY_OPTIONS, QUESTION_TYPE_OPTIONS } from '../common/constants/Options';
+import {
+  DIFFICULTY_DEFAULT,
+  DIFFICULTY_OPTIONS,
+  QUESTION_TYPE_DEFAULT,
+  QUESTION_TYPE_OPTIONS
+} from '../common/constants/Options';
 import { Theme } from '../common/constants/Theme';
 import { BlockItem, QuestionSaveBody } from '../common/model/Types';
 import { Api } from '../common/net/Api';
@@ -51,8 +56,8 @@ struct SplitResultPage {
       initTextOpen.push(false);
       initAnswers.push('');
       initAnalyses.push('');
-      initTypes.push(QUESTION_TYPE_OPTIONS[0]);
-      initLevels.push(DIFFICULTY_OPTIONS[0]);
+      initTypes.push(QUESTION_TYPE_DEFAULT);
+      initLevels.push(DIFFICULTY_DEFAULT);
       initCleans.push('');
     }
 
