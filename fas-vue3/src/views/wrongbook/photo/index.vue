@@ -8,7 +8,7 @@
       </el-form-item>
       <el-form-item label="科目" prop="subject">
         <el-select v-model="queryParams.subject" placeholder="请选择科目" clearable style="width: 140px">
-          <el-option v-for="dict in wb_subject" :key="dict.value" :label="dict.label" :value="dict.value" />
+          <el-option v-for="dict in allSubjects" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
@@ -50,7 +50,7 @@
       </el-table-column>
       <el-table-column label="科目" align="center" prop="subject" width="90">
         <template #default="scope">
-          <dict-tag :options="wb_subject" :value="scope.row.subject" />
+          <dict-tag :options="allSubjects" :value="scope.row.subject" />
         </template>
       </el-table-column>
       <el-table-column label="切题数量" align="center" prop="blockCount" width="100" />
@@ -102,7 +102,7 @@
                 <dict-tag :options="wb_grade" :value="detail.grade" />
               </el-descriptions-item>
               <el-descriptions-item label="科目">
-                <dict-tag :options="wb_subject" :value="detail.subject" />
+                <dict-tag :options="allSubjects" :value="detail.subject" />
               </el-descriptions-item>
               <el-descriptions-item label="切题数量">{{ detail.blockCount || 0 }}</el-descriptions-item>
               <el-descriptions-item label="状态">
@@ -152,10 +152,11 @@
 <script setup name="WbPhoto">
 import { listPhoto, getPhoto } from "@/api/wrongbook/photo"
 import { listQuestion } from "@/api/wrongbook/question"
-import { profileUrl } from "@/utils/wrongbook"
+import { profileUrl, useWbSubjects } from "@/utils/wrongbook"
 
 const { proxy } = getCurrentInstance()
-const { wb_grade, wb_subject } = useDict("wb_grade", "wb_subject")
+const { wb_grade } = useDict("wb_grade")
+const { allSubjects } = useWbSubjects()
 
 const photoList = ref([])
 const loading = ref(true)

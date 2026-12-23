@@ -4,13 +4,19 @@
       <!-- 1、筛选错题 -->
       <el-form :model="queryParams" :inline="true">
         <el-form-item label="年级">
-          <el-select v-model="queryParams.grade" placeholder="全部" clearable style="width: 150px">
+          <el-select
+            v-model="queryParams.grade"
+            placeholder="全部"
+            clearable
+            style="width: 150px"
+            @change="handleQueryGradeChange"
+          >
             <el-option v-for="dict in wb_grade" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="科目">
           <el-select v-model="queryParams.subject" placeholder="全部" clearable style="width: 130px">
-            <el-option v-for="dict in wb_subject" :key="dict.value" :label="dict.label" :value="dict.value" />
+            <el-option v-for="dict in querySubjectOptions" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="题型">
@@ -57,7 +63,7 @@
         </el-table-column>
         <el-table-column label="科目" align="center" prop="subject" width="90">
           <template #default="scope">
-            <dict-tag :options="wb_subject" :value="scope.row.subject" />
+            <dict-tag :options="allSubjects" :value="scope.row.subject" />
           </template>
         </el-table-column>
         <el-table-column label="题型" align="center" prop="questionType" width="100">
@@ -134,7 +140,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="年级" prop="grade">
-              <el-select v-model="paperForm.grade" placeholder="请选择年级" style="width: 100%">
+              <el-select v-model="paperForm.grade" placeholder="请选择年级" style="width: 100%" @change="handlePaperGradeChange">
                 <el-option v-for="dict in wb_grade" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
@@ -142,7 +148,7 @@
           <el-col :span="12">
             <el-form-item label="科目" prop="subject">
               <el-select v-model="paperForm.subject" placeholder="请选择科目" style="width: 100%">
-                <el-option v-for="dict in wb_subject" :key="dict.value" :label="dict.label" :value="dict.value" />
+                <el-option v-for="dict in paperSubjectOptions" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -177,16 +183,16 @@
 import draggable from "vuedraggable/dist/vuedraggable.common"
 import { listQuestion } from "@/api/wrongbook/question"
 import { generatePaper } from "@/api/wrongbook/paper"
-import { downloadPaperFile } from "@/utils/wrongbook"
+import { downloadPaperFile, useWbSubjects } from "@/utils/wrongbook"
 
 const { proxy } = getCurrentInstance()
 const emit = defineEmits(["success"])
-const { wb_grade, wb_subject, wb_question_type, wb_question_difficulty } = useDict(
+const { wb_grade, wb_question_type, wb_question_difficulty } = useDict(
   "wb_grade",
-  "wb_subject",
   "wb_question_type",
   "wb_question_difficulty"
 )
+const { allSubjects, subjectOptions } = useWbSubjects()
 
 const visible = ref(false)
 const loading = ref(false)
@@ -218,6 +224,28 @@ const paperForm = ref({
 const paperRules = {
   grade: [{ required: true, message: "试卷年级不能为空", trigger: "change" }],
   subject: [{ required: true, message: "试卷科目不能为空", trigger: "change" }]
+}
+
+/** 筛选科目：随筛选年级学段变化，年级为空时展示全部九科 */
+const querySubjectOptions = computed(() => subjectOptions(queryParams.value.grade))
+
+/** 试卷科目：随试卷年级学段变化 */
+const paperSubjectOptions = computed(() => subjectOptions(paperForm.value.grade))
+
+/** 切换筛选年级时校正已选科目 */
+function handleQueryGradeChange(grade) {
+  const options = subjectOptions(grade)
+  if (queryParams.value.subject && !options.some(item => item.value === queryParams.value.subject)) {
+    queryParams.value.subject = undefined
+  }
+}
+
+/** 切换试卷年级时清空不在新学段科目集合中的选项 */
+function handlePaperGradeChange() {
+  const options = subjectOptions(paperForm.value.grade)
+  if (paperForm.value.subject && !options.some(item => item.value === paperForm.value.subject)) {
+    paperForm.value.subject = undefined
+  }
 }
 
 const totalScore = computed(() => selected.value.reduce((sum, item) => sum + (Number(item.score) || 0), 0))

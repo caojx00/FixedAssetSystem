@@ -2,13 +2,19 @@
   <div class="app-container">
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
       <el-form-item label="年级" prop="grade">
-        <el-select v-model="queryParams.grade" placeholder="请选择年级" clearable style="width: 160px">
+        <el-select
+          v-model="queryParams.grade"
+          placeholder="请选择年级"
+          clearable
+          style="width: 160px"
+          @change="handleQueryGradeChange"
+        >
           <el-option v-for="dict in wb_grade" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="科目" prop="subject">
         <el-select v-model="queryParams.subject" placeholder="请选择科目" clearable style="width: 140px">
-          <el-option v-for="dict in wb_subject" :key="dict.value" :label="dict.label" :value="dict.value" />
+          <el-option v-for="dict in querySubjectOptions" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="关键字" prop="keyword">
@@ -50,7 +56,7 @@
       </el-table-column>
       <el-table-column label="科目" align="center" prop="subject" width="90">
         <template #default="scope">
-          <dict-tag :options="wb_subject" :value="scope.row.subject" />
+          <dict-tag :options="allSubjects" :value="scope.row.subject" />
         </template>
       </el-table-column>
       <el-table-column label="题干" align="left" prop="content" min-width="280" :show-overflow-tooltip="true" />
@@ -97,7 +103,7 @@
           </el-col>
           <el-col :span="6">
             <div class="wb-label">科目</div>
-            <dict-tag :options="wb_subject" :value="detail.subject" />
+            <dict-tag :options="allSubjects" :value="detail.subject" />
           </el-col>
           <el-col :span="6">
             <div class="wb-label">题型</div>
@@ -177,7 +183,7 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="年级" prop="grade">
-              <el-select v-model="form.grade" placeholder="请选择年级" style="width: 100%">
+              <el-select v-model="form.grade" placeholder="请选择年级" style="width: 100%" @change="handleFormGradeChange">
                 <el-option v-for="dict in wb_grade" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
@@ -185,7 +191,7 @@
           <el-col :span="12">
             <el-form-item label="科目" prop="subject">
               <el-select v-model="form.subject" placeholder="请选择科目" style="width: 100%">
-                <el-option v-for="dict in wb_subject" :key="dict.value" :label="dict.label" :value="dict.value" />
+                <el-option v-for="dict in formSubjectOptions" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -236,16 +242,16 @@
 
 <script setup name="WbQuestion">
 import { listQuestion, getQuestion, updateQuestion, delQuestion } from "@/api/wrongbook/question"
-import { profileUrl } from "@/utils/wrongbook"
+import { profileUrl, useWbSubjects } from "@/utils/wrongbook"
 
 const { proxy } = getCurrentInstance()
-const { wb_grade, wb_subject, wb_question_type, wb_question_difficulty, wb_question_status } = useDict(
+const { wb_grade, wb_question_type, wb_question_difficulty, wb_question_status } = useDict(
   "wb_grade",
-  "wb_subject",
   "wb_question_type",
   "wb_question_difficulty",
   "wb_question_status"
 )
+const { allSubjects, subjectOptions } = useWbSubjects()
 
 const questionList = ref([])
 const open = ref(false)
@@ -275,6 +281,28 @@ const data = reactive({
 })
 
 const { queryParams, form, rules } = toRefs(data)
+
+/** 筛选科目：随年级学段变化，年级为空时展示全部九科 */
+const querySubjectOptions = computed(() => subjectOptions(queryParams.value.grade))
+
+/** 表单科目：随表单年级学段变化 */
+const formSubjectOptions = computed(() => subjectOptions(form.value.grade))
+
+/** 切换筛选年级时校正已选科目 */
+function handleQueryGradeChange(grade) {
+  const options = subjectOptions(grade)
+  if (queryParams.value.subject && !options.some(item => item.value === queryParams.value.subject)) {
+    queryParams.value.subject = undefined
+  }
+}
+
+/** 切换表单年级时清空不在新学段科目集合中的选项 */
+function handleFormGradeChange() {
+  const options = subjectOptions(form.value.grade)
+  if (form.value.subject && !options.some(item => item.value === form.value.subject)) {
+    form.value.subject = undefined
+  }
+}
 
 /** 查询错题列表 */
 function getList() {

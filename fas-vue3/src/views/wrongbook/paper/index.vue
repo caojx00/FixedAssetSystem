@@ -17,7 +17,7 @@
       </el-form-item>
       <el-form-item label="科目" prop="subject">
         <el-select v-model="queryParams.subject" placeholder="请选择科目" clearable style="width: 140px">
-          <el-option v-for="dict in wb_subject" :key="dict.value" :label="dict.label" :value="dict.value" />
+          <el-option v-for="dict in allSubjects" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -54,7 +54,7 @@
       </el-table-column>
       <el-table-column label="科目" align="center" prop="subject" width="90">
         <template #default="scope">
-          <dict-tag :options="wb_subject" :value="scope.row.subject" />
+          <dict-tag :options="allSubjects" :value="scope.row.subject" />
         </template>
       </el-table-column>
       <el-table-column label="附答案" align="center" prop="includeAnswer" width="90">
@@ -95,7 +95,7 @@
             <dict-tag :options="wb_grade" :value="detail.grade" />
           </el-descriptions-item>
           <el-descriptions-item label="科目">
-            <dict-tag :options="wb_subject" :value="detail.subject" />
+            <dict-tag :options="allSubjects" :value="detail.subject" />
           </el-descriptions-item>
           <el-descriptions-item label="是否附答案">{{ detail.includeAnswer === "1" ? "是" : "否" }}</el-descriptions-item>
           <el-descriptions-item label="题目数量">{{ detail.questionCount }}</el-descriptions-item>
@@ -139,16 +139,16 @@
 
 <script setup name="WbPaper">
 import { listPaper, getPaper, delPaper } from "@/api/wrongbook/paper"
-import { downloadPaperFile } from "@/utils/wrongbook"
+import { downloadPaperFile, useWbSubjects } from "@/utils/wrongbook"
 import ComposeDrawer from "./compose.vue"
 
 const { proxy } = getCurrentInstance()
-const { wb_grade, wb_subject, wb_question_type, wb_question_difficulty } = useDict(
+const { wb_grade, wb_question_type, wb_question_difficulty } = useDict(
   "wb_grade",
-  "wb_subject",
   "wb_question_type",
   "wb_question_difficulty"
 )
+const { allSubjects } = useWbSubjects()
 
 const paperList = ref([])
 const loading = ref(true)
