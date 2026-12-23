@@ -33,8 +33,14 @@ public class BaiduOcrProperties
     /** 试卷分析与识别地址 */
     private String docAnalysisUrl = "https://aip.baidubce.com/rest/2.0/ocr/v1/doc_analysis";
 
-    /** 试卷去手写地址 */
-    private String removeHandwritingUrl = "https://aip.baidubce.com/rest/2.0/ocr/v1/remove_handwriting";
+    /** 试卷去手写V2地址 */
+    private String removeHandwritingUrl = "https://aip.baidubce.com/rest/2.0/ocr/v1/remove_handwriting_v2";
+
+    /** 是否去除文件边缘后再识别（V2参数enable_detect） */
+    private boolean enableDetect = true;
+
+    /** 是否开启图像方向转正（V2参数enable_ori：0否 1是） */
+    private int enableOri = 0;
 
     /** 连接超时（毫秒） */
     private int connectTimeout = 5000;
@@ -103,6 +109,26 @@ public class BaiduOcrProperties
     public void setRemoveHandwritingUrl(String removeHandwritingUrl)
     {
         this.removeHandwritingUrl = removeHandwritingUrl;
+    }
+
+    public boolean isEnableDetect()
+    {
+        return enableDetect;
+    }
+
+    public void setEnableDetect(boolean enableDetect)
+    {
+        this.enableDetect = enableDetect;
+    }
+
+    public int getEnableOri()
+    {
+        return enableOri;
+    }
+
+    public void setEnableOri(int enableOri)
+    {
+        this.enableOri = enableOri;
     }
 
     public int getConnectTimeout()

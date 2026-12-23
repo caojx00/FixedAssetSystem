@@ -160,8 +160,12 @@ wrongbook:
     token-url: https://aip.baidubce.com/oauth/2.0/token
     # 试卷分析与识别（切题）
     doc-analysis-url: https://aip.baidubce.com/rest/2.0/ocr/v1/doc_analysis
-    # 试卷去手写
-    remove-handwriting-url: https://aip.baidubce.com/rest/2.0/ocr/v1/remove_handwriting
+    # 试卷去手写V2
+    remove-handwriting-url: https://aip.baidubce.com/rest/2.0/ocr/v1/remove_handwriting_v2
+    # 是否去除文件边缘后再识别（true适用于拍摄件，false适用于扫描件）
+    enable-detect: true
+    # 是否开启图像方向转正（0否 1是）
+    enable-ori: 0
     # 连接超时（毫秒）
     connect-timeout: 5000
     # 读取超时（毫秒）

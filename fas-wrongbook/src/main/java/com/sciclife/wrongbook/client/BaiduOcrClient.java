@@ -108,6 +108,8 @@ public class BaiduOcrClient
         String imageBase64 = encodeImage(imageBytes);
         Map<String, String> form = new LinkedHashMap<String, String>();
         form.put("image", imageBase64);
+        form.put("enable_detect", String.valueOf(properties.isEnableDetect()));
+        form.put("enable_ori", String.valueOf(properties.getEnableOri()));
         JSONObject response = postForm(properties.getRemoveHandwritingUrl(), form);
         // 兼容文档去手写（image_processed）与其他版本（image）的返回结构
         String resultImage = response.getString("image_processed");
