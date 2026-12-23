@@ -85,6 +85,7 @@ harmony-wrongbook/
         │       ├── store/UserStore.ets        # token 持久化（preferences）
         │       ├── store/SessionStore.ets     # 单次切题会话数据
         │       ├── store/PaperDraftStore.ets  # 组卷草稿（勾选的题目）
+        │       ├── store/OptionsStore.ets     # 年级/科目选项（字典 + 学段联动 + 兜底）
         │       └── utils/{ImageUtil,UrlUtil,FileUtil,ShareUtil,Toast}.ets
         └── resources/base/{element,media,profile}
 ```
@@ -93,12 +94,16 @@ harmony-wrongbook/
 
 本轮新增：
 
-- **错题本**：年级/科目标签筛选 + 关键字搜索 + 上拉自动分页；卡片展示缩略图与标签；勾选题目后可「去组卷」。
+- **学段联动**：年级按前缀（小学/初中/高中）决定科目集合——小学 3 科、初中 6 科、高中 9 科；
+  切换年级后已选科目不在新集合中会自动清空。选项优先取后端字典，取不到用本地兜底列表。
+- **错题本**：年级/科目标签筛选 + 关键字搜索 + 上拉自动分页；卡片展示缩略图、题干（为空时显示占位）与标签；勾选题目后可「去组卷」。
 - **错题详情**：带笔迹原图与去手写图左右对比、题干、答案、解析；支持编辑（题干/答案/解析/题型/难度）与删除。
 - **组卷**：从错题本勾选的题目进入，可上移/下移调整顺序、逐题设分值，填写标题、年级、科目、是否附答案，
   生成后跳转试卷详情展示试卷信息与题目列表。
 - **试卷**：试卷列表（分页、删除）、详情、下载 PDF / Word 到应用缓存目录并拉起系统分享面板、删除。
 - **首页**：底部导航串起「拍照 / 错题本 / 试卷」，切换 tab 或页面重新显示时自动刷新列表。
+- **切题结果页**：只展示切好的题块图片（可查看去手写前后对比），不展示 OCR 识别文字；
+  保存错题时 `content` 传空字符串，题干由用户后续在后台管理里补充。
 
 未包含：错题统计图表、批量导入导出、离线缓存、多图连拍。
 
@@ -109,9 +114,10 @@ harmony-wrongbook/
 | 功能 | 方法与路径 | 请求 | 使用到的返回 |
 | --- | --- | --- | --- |
 | 登录 | `POST /login` | JSON `{ username, password }` | 顶层 `token` |
+| 字典选项 | `GET /system/dict/data/type/{dictType}` | 路径参数：`wb_grade`、`wb_subject` | `data[]`（取 `dictLabel`） |
 | 拍照切题 | `POST /wrongbook/photo/split` | multipart：`file`、`grade`、`subject` | `data.photo`（拍照记录对象）、`data.blocks[]` |
 | 去手写 | `POST /wrongbook/photo/deHandwriting` | 表单参数 `imagePath` | 顶层 `imagePath`（兼容 `data.imagePath`） |
-| 新增错题 | `POST /wrongbook/question` | JSON `{ grade, subject, content, answer, analysis, questionType, difficulty, originalImage, cleanImage, photoId }` | `code` / `msg` |
+| 新增错题 | `POST /wrongbook/question` | JSON `{ grade, subject, content(空串), answer, analysis, questionType, difficulty, originalImage, cleanImage, photoId }` | `code` / `msg` |
 | 错题列表 | `GET /wrongbook/question/list` | query `pageNum`、`pageSize`、`grade`、`subject`、`keyword` | `rows[]`、`total` |
 | 错题详情 | `GET /wrongbook/question/{questionId}` | 路径参数 | `data`（`WbQuestion`） |
 | 修改错题 | `PUT /wrongbook/question` | JSON `WbQuestion`，主键 `questionId` | `code` / `msg` |
@@ -128,6 +134,9 @@ harmony-wrongbook/
 - 假设：错题主键为 `questionId`、试卷主键为 `paperId`、组卷题序字段为 `sortNo`（若后端用 `id` / `sort`，只需改 `Types.ets` 与相关页面取值）。
 - 假设：`deHandwriting` 以普通表单参数接收 `imagePath`，客户端用 `application/x-www-form-urlencoded` 提交；若后端收 JSON，改 `Api.deHandwriting` 一处即可。
 - 切题返回的 `data.photo` 是拍照记录对象（`photoId`、`imagePath`），保存错题时回传 `photoId`。
+- 年级/科目优先取字典（`wb_grade` / `wb_subject` 为假设的字典类型名），拉取失败或返回不合法时退回
+  `constants/Options.ets` 的兜底列表；两套取值保持一致，科目始终按学段过滤。
+- 保存错题不提交 OCR 文本：`content` 恒为空串，端上只在结果页展示题块图。
 - 假设：年级/科目/题型/难度的取值落在后端白名单内，具体文案见下表，对齐后只需改 `constants/Options.ets`。
 - 下载走 `http` 的 `ARRAY_BUFFER` 返回类型，同样带 `Authorization` 头；拿到二进制后写入 `context.cacheDir`。
 - 分享用 Share Kit：`fileUri.getUriFromPath()` 转应用文件 uri，`systemShare.ShareController` 拉起系统面板。
@@ -140,7 +149,7 @@ harmony-wrongbook/
 | 项 | 取值 |
 | --- | --- |
 | 年级 `grade` | 小学一年级 ~ 小学六年级、初中一年级 ~ 初中三年级、高中一年级 ~ 高中三年级 |
-| 科目 `subject` | 语文、数学、英语、物理、化学、生物、历史、政治、地理 |
+| 科目 `subject` | 按学段：小学「语文、数学、英语」；初中「语文、数学、英语、物理、化学、政治」；高中「语文、数学、英语、物理、化学、生物、历史、政治、地理」 |
 | 题型 `questionType` | 单选题、多选题、填空题、判断题、解答题、作文题、其他（默认「其他」） |
 | 难度 `difficulty` | 简单、中等、困难（默认「中等」） |
 | 附答案 `includeAnswer` | `"1"` 附答案，`"0"` 不附答案 |
@@ -155,8 +164,9 @@ harmony-wrongbook/
 ## 7. 页面与自测路径
 
 1. **登录**：账号密码登录 → 进入首页；再次冷启动直接进首页（token 已落盘）；密码错误展示后端 `msg`。
-2. **拍照**（tab1）：选年级科目 → 拍照/相册 → 预览 → 「上传并切题」→ 切题结果页；默认全选，
-   可逐题勾选、补充答案解析、去手写（原图/去手写左右对比）、保存；保存成功可「继续拍下一张」。
+2. **拍照**（tab1）：先选年级，科目会按学段收窄（如切到「高中一年级」后科目变为 9 科，原科目不在集合内会被清空）；
+   拍照/相册 → 预览 → 「上传并切题」→ 切题结果页只显示题块图片。默认全选，可逐题勾选、
+   补充答案解析、去手写（原图/去手写左右对比）、保存（`content` 为空）；保存成功可「继续拍下一张」。
 3. **错题本**（tab2）：切换年级/科目标签或输入关键字后点「搜索」；列表上拉到底自动加载下一页；
    点卡片进入详情；勾选若干题后底部出现「已选 N 题 / 去组卷」。
 4. **错题详情**：查看原图与去手写对比、题干、答案、解析；点「编辑」修改题干/答案/解析与题型难度，
@@ -192,18 +202,20 @@ harmony-wrongbook/
 
 1. 工程能否 Sync / 编译通过（`build-profile.json5`、`hvigorfile.ts`、`module.json5` 按 API 12 规范手写）。
 2. 后端 `/wrongbook/**` 不在本仓库分支，`questionId` / `paperId` / `sortNo` / `includeAnswer` / 试卷明细嵌套 `question` / 下载文件格式均为按契约推断，需与后端实现核对。
-2. 工程未包含 hvigor 包装脚本，首次 Sync 若提示缺少 `hvigorw`，按 IDE 提示生成或用 DevEco 自带工具链构建。
-3. `cameraPicker.pick()` 在模拟器上可能不可用；用户取消时 `resultCode = -1`，代码按取消处理。
-4. Picker 返回的 `file://media/...` uri 用 `fileIo.openSync` 复制的兼容性；个别机型读取失败需改用 `photoAccessHelper.getAssets` 取 fd。
-5. `http` 的 `multiFormDataList` 上传 multipart 时，文本字段默认 `text/plain` 且未显式声明 charset；若后端出现年级/科目乱码需改为带 charset 的写法。
-6. RuoYi 的 `/login` 默认开启验证码，未关闭时 App 登录会被拦截，见第 6 节。
-7. 分享面板在真机上的表现（`systemShare` 类型匹配、目标应用接收）未验证。
-8. 二进制下载大小限制与超时（当前读取超时 120s），超大试卷需调大 `AppConfig.UPLOAD_TIMEOUT`。
-9. 列表上拉加载依赖 `List.onReachEnd`，数据不足一屏时不会触发；此时可用搜索/切换标签刷新。
-10. 底部导航切换 tab 会触发两个列表面板各刷新一次（`tick` 递增），未做请求去抖。
-11. 从详情页返回列表会重新加载并清空勾选（`reload` 时 `selectedItems` 置空），如需保留勾选需把选择状态上提。
-12. 未实现 token 自动续期；token 失效（HTTP 401）时仅清空本地 token 并提示，不自动跳转登录页。
-13. 页面未做平板/折叠屏专项适配；应用图标为脚本生成的纯色 PNG（非分层图标）。
+3. 字典类型名 `wb_grade` / `wb_subject` 为假设值；若字典不存在或 `dictLabel` 不是「小学一年级」「语文」这类文案，
+   客户端会自动回退到本地兜底列表（`constants/Options.ets`），此时学段联动仍然可用。
+4. 工程未包含 hvigor 包装脚本，首次 Sync 若提示缺少 `hvigorw`，按 IDE 提示生成或用 DevEco 自带工具链构建。
+5. `cameraPicker.pick()` 在模拟器上可能不可用；用户取消时 `resultCode = -1`，代码按取消处理。
+6. Picker 返回的 `file://media/...` uri 用 `fileIo.openSync` 复制的兼容性；个别机型读取失败需改用 `photoAccessHelper.getAssets` 取 fd。
+7. `http` 的 `multiFormDataList` 上传 multipart 时，文本字段默认 `text/plain` 且未显式声明 charset；若后端出现年级/科目乱码需改为带 charset 的写法。
+8. RuoYi 的 `/login` 默认开启验证码，未关闭时 App 登录会被拦截，见第 6 节。
+9. 分享面板在真机上的表现（`systemShare` 类型匹配、目标应用接收）未验证。
+10. 二进制下载大小限制与超时（当前读取超时 120s），超大试卷需调大 `AppConfig.UPLOAD_TIMEOUT`。
+11. 列表上拉加载依赖 `List.onReachEnd`，数据不足一屏时不会触发；此时可用搜索/切换标签刷新。
+12. 底部导航切换 tab 会触发两个列表面板各刷新一次（`tick` 递增），未做请求去抖。
+13. 从详情页返回列表会重新加载并清空勾选（`reload` 时 `selectedItems` 置空），如需保留勾选需把选择状态上提。
+14. 未实现 token 自动续期；token 失效（HTTP 401）时仅清空本地 token 并提示，不自动跳转登录页。
+15. 页面未做平板/折叠屏专项适配；应用图标为脚本生成的纯色 PNG（非分层图标）。
 
 ## 11. 代码约定
 

@@ -3,6 +3,8 @@ import { AppConfig } from '../constants/AppConfig';
 import {
   CommonResponse,
   DeHandwritingResponse,
+  DictItem,
+  DictResponse,
   LoginBody,
   LoginResponse,
   PaperGenerateBody,
@@ -167,6 +169,28 @@ export class Api {
   /** 下载试卷文件（pdf / word），返回二进制内容，需要调用方自行落盘 */
   static async downloadPaper(id: number, format: string): Promise<ArrayBuffer> {
     return HttpClient.download('/wrongbook/paper/download/' + id + '?format=' + format);
+  }
+
+  /**
+   * 字典选项：GET /system/dict/data/type/{dictType}
+   * 返回中文字典标签（dictLabel 优先，缺失时退回 dictValue），失败由调用方兜底。
+   */
+  static async dictOptions(dictType: string): Promise<string[]> {
+    const path: string = '/system/dict/data/type/' + encodeURIComponent(dictType);
+    const text: string = await HttpClient.getJson(path);
+    const res = JSON.parse(text) as DictResponse;
+    Api.ensureOk(res.code, res.msg);
+    const items: DictItem[] = res.data === undefined ? [] : res.data;
+    const options: string[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const label: string = items[i].dictLabel === undefined ? '' : items[i].dictLabel;
+      const value: string = items[i].dictValue === undefined ? '' : items[i].dictValue;
+      const option: string = label.length > 0 ? label : value;
+      if (option.length > 0 && options.indexOf(option) < 0) {
+        options.push(option);
+      }
+    }
+    return options;
   }
 
   /** RuoYi 约定 code === 200 为成功，其余按失败处理 */

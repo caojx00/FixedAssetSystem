@@ -89,6 +89,11 @@ export struct QuestionListPanel {
     this.selectedItems = next;
   }
 
+  /** 新数据一般不在端上填题干，空题干时给占位提示 */
+  private displayContent(item: QuestionItem): string {
+    return item.content.length > 0 ? item.content : '（未填写题干，可在后台补充）';
+  }
+
   private thumbUrl(item: QuestionItem): string {
     const clean: string = item.cleanImage === undefined ? '' : item.cleanImage;
     const original: string = item.originalImage === undefined ? '' : item.originalImage;
@@ -201,10 +206,10 @@ export struct QuestionListPanel {
           .backgroundColor(Theme.IMAGE_BG)
 
         Column({ space: 5 }) {
-          Text(item.content)
+          Text(this.displayContent(item))
             .width('100%')
             .fontSize(13)
-            .fontColor(Theme.TEXT)
+            .fontColor(item.content.length > 0 ? Theme.TEXT : Theme.TEXT_WEAK)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 

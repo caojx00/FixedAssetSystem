@@ -1,8 +1,9 @@
 import { router } from '@kit.ArkUI';
-import { GRADE_OPTIONS, SUBJECT_OPTIONS } from '../common/constants/Options';
+import { GRADE_OPTIONS, StageUtil } from '../common/constants/Options';
 import { Theme } from '../common/constants/Theme';
 import { PaperGenerateBody, PaperInfo, PaperQuestionInput, QuestionItem } from '../common/model/Types';
 import { Api } from '../common/net/Api';
+import { OptionsStore } from '../common/store/OptionsStore';
 import { PaperDraftStore } from '../common/store/PaperDraftStore';
 import { Toast } from '../common/utils/Toast';
 import { TagSelector } from '../components/TagSelector';
@@ -13,11 +14,15 @@ import { TagSelector } from '../components/TagSelector';
 struct PaperCreatePage {
   @State items: QuestionItem[] = [];
   @State scores: string[] = [];
+  @State gradeOptions: string[] = GRADE_OPTIONS;
+  @State subjectOptions: string[] = StageUtil.subjectsOfGrade(GRADE_OPTIONS[2]);
   @State title: string = '';
   @State grade: string = '';
   @State subject: string = '';
   @State includeAnswer: boolean = true;
   @State submitting: boolean = false;
+  /** 用户手动改过标题后不再自动补默认标题 */
+  private titleEdited: boolean = false;
 
   aboutToAppear(): void {
     if (PaperDraftStore.isEmpty()) {
@@ -33,8 +38,47 @@ struct PaperCreatePage {
     this.items = items;
     this.scores = scores;
     this.grade = PaperDraftStore.grade.length > 0 ? PaperDraftStore.grade : GRADE_OPTIONS[2];
-    this.subject = PaperDraftStore.subject.length > 0 ? PaperDraftStore.subject : SUBJECT_OPTIONS[1];
-    this.title = this.grade + this.subject + '错题练习';
+    this.subject = PaperDraftStore.subject;
+    this.applySubjectOptions(true);
+    this.title = this.autoTitle();
+    this.loadOptions();
+  }
+
+  private autoTitle(): string {
+    return this.grade + this.subject + '错题练习';
+  }
+
+  /** 优先使用字典里的年级/科目，失败时用本地兜底列表 */
+  private async loadOptions(): Promise<void> {
+    await OptionsStore.ensureLoaded();
+    const grades: string[] = OptionsStore.gradeOptions();
+    if (grades.length > 0) {
+      this.gradeOptions = grades;
+    }
+    if (this.gradeOptions.indexOf(this.grade) < 0) {
+      this.grade = this.gradeOptions[0];
+    }
+    this.applySubjectOptions(true);
+    if (!this.titleEdited) {
+      this.title = this.autoTitle();
+    }
+  }
+
+  /** 年级变化后重算科目；已选科目不在新集合里时清空（useDefault 为 true 时取学段默认科目） */
+  private applySubjectOptions(useDefault: boolean): void {
+    const subjects: string[] = OptionsStore.subjectsOfGrade(this.grade);
+    this.subjectOptions = subjects;
+    if (subjects.indexOf(this.subject) < 0) {
+      this.subject = useDefault ? OptionsStore.defaultSubject(this.grade) : '';
+    }
+  }
+
+  private onGradeSelected(grade: string): void {
+    this.grade = grade;
+    this.applySubjectOptions(false);
+    if (!this.titleEdited) {
+      this.title = this.autoTitle();
+    }
   }
 
   private parseScore(text: string): number {
@@ -223,6 +267,7 @@ struct PaperCreatePage {
               .padding({ left: 12, right: 12 })
               .onChange((value: string) => {
                 this.title = value;
+                this.titleEdited = value.length > 0;
               })
 
             Row() {
@@ -250,10 +295,10 @@ struct PaperCreatePage {
               .fontSize(12)
               .fontColor(Theme.TEXT_SUB)
             TagSelector({
-              options: GRADE_OPTIONS,
+              options: this.gradeOptions,
               selected: this.grade,
               onSelect: (value: string) => {
-                this.grade = value;
+                this.onGradeSelected(value);
               }
             })
             Text('科目')
@@ -261,7 +306,7 @@ struct PaperCreatePage {
               .fontColor(Theme.TEXT_SUB)
               .margin({ top: 4 })
             TagSelector({
-              options: SUBJECT_OPTIONS,
+              options: this.subjectOptions,
               selected: this.subject,
               onSelect: (value: string) => {
                 this.subject = value;

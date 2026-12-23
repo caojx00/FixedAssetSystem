@@ -215,3 +215,17 @@ export interface PaperGenerateResponse {
 export interface IdParams {
   id?: number;
 }
+
+/** 字典项，对应 RuoYi SysDictData 的常用字段 */
+export interface DictItem {
+  dictLabel?: string;
+  dictValue?: string;
+  dictType?: string;
+}
+
+/** 字典数据响应 */
+export interface DictResponse {
+  code: number;
+  msg: string;
+  data?: DictItem[];
+}

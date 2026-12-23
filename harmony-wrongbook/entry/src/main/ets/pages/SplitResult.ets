@@ -20,8 +20,6 @@ struct SplitResultPage {
   @State selected: boolean[] = [];
   /** 每题答案与解析面板是否展开 */
   @State expanded: boolean[] = [];
-  /** 识别文本是否展开全文 */
-  @State textOpen: boolean[] = [];
   @State answers: string[] = [];
   @State analyses: string[] = [];
   @State questionTypes: string[] = [];
@@ -43,7 +41,6 @@ struct SplitResultPage {
 
     const initSelected: boolean[] = [];
     const initExpanded: boolean[] = [];
-    const initTextOpen: boolean[] = [];
     const initAnswers: string[] = [];
     const initAnalyses: string[] = [];
     const initTypes: string[] = [];
@@ -53,7 +50,6 @@ struct SplitResultPage {
     for (let i = 0; i < blocks.length; i++) {
       initSelected.push(true);
       initExpanded.push(false);
-      initTextOpen.push(false);
       initAnswers.push('');
       initAnalyses.push('');
       initTypes.push(QUESTION_TYPE_DEFAULT);
@@ -64,7 +60,6 @@ struct SplitResultPage {
     this.blocks = blocks;
     this.selected = initSelected;
     this.expanded = initExpanded;
-    this.textOpen = initTextOpen;
     this.answers = initAnswers;
     this.analyses = initAnalyses;
     this.questionTypes = initTypes;
@@ -169,7 +164,7 @@ struct SplitResultPage {
         const body: QuestionSaveBody = {
           grade: this.grade,
           subject: this.subject,
-          content: block.text,
+          content: '',
           answer: this.answers[index],
           analysis: this.analyses[index],
           questionType: this.questionTypes[index],
@@ -328,23 +323,6 @@ struct SplitResultPage {
           .objectFit(ImageFit.Contain)
           .backgroundColor(Theme.IMAGE_BG)
           .borderRadius(8)
-      }
-
-      Text(this.blocks[index].text)
-        .width('100%')
-        .fontSize(13)
-        .lineHeight(20)
-        .fontColor(Theme.TEXT)
-        .maxLines(this.textOpen[index] ? 30 : 4)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-      if (this.blocks[index].text.length > 60) {
-        Text(this.textOpen[index] ? '收起' : '展开全文')
-          .fontSize(12)
-          .fontColor(Theme.PRIMARY)
-          .onClick(() => {
-            this.textOpen[index] = !this.textOpen[index];
-          })
       }
 
       Divider()

@@ -1,11 +1,12 @@
 import { router } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { AppConfig } from '../common/constants/AppConfig';
-import { GRADE_OPTIONS, SUBJECT_OPTIONS } from '../common/constants/Options';
+import { GRADE_OPTIONS, StageUtil } from '../common/constants/Options';
 import { Theme } from '../common/constants/Theme';
 import { SplitData } from '../common/model/Types';
 import { Api } from '../common/net/Api';
 import { FilePart } from '../common/net/HttpClient';
+import { OptionsStore } from '../common/store/OptionsStore';
 import { SessionStore } from '../common/store/SessionStore';
 import { ImageUtil, PickResult } from '../common/utils/ImageUtil';
 import { Toast } from '../common/utils/Toast';
@@ -14,8 +15,11 @@ import { TagSelector } from './TagSelector';
 /** 首页「拍照」面板：选年级科目 -> 拍照/相册 -> 上传切题 -> 结果页 */
 @Component
 export struct PhotoPanel {
+  @State gradeOptions: string[] = GRADE_OPTIONS;
+  @State subjectOptions: string[] = StageUtil.subjectsOfGrade(GRADE_OPTIONS[2]);
   @State grade: string = GRADE_OPTIONS[2];
-  @State subject: string = SUBJECT_OPTIONS[1];
+  /** 默认取首个学段的第二个科目（数学），切年级后不在集合内会被清空 */
+  @State subject: string = StageUtil.subjectsOfGrade(GRADE_OPTIONS[2])[1];
   /** 预览图地址（file:// 沙箱地址） */
   @State previewUri: string = '';
   @State uploading: boolean = false;
@@ -23,6 +27,37 @@ export struct PhotoPanel {
   @State photoPath: string = '';
   /** 由首页在页面显示/切换 tab 时递增，用于清空上一张照片 */
   @Prop @Watch('onTick') tick: number = 0;
+
+  aboutToAppear(): void {
+    this.loadOptions();
+  }
+
+  /** 优先用字典选项，失败则用本地兜底 */
+  private async loadOptions(): Promise<void> {
+    await OptionsStore.ensureLoaded();
+    const grades: string[] = OptionsStore.gradeOptions();
+    if (grades.length > 0) {
+      this.gradeOptions = grades;
+    }
+    if (this.gradeOptions.indexOf(this.grade) < 0) {
+      this.grade = this.gradeOptions[0];
+    }
+    this.applySubjectOptions();
+  }
+
+  /** 年级变化后重算科目；已选科目不在新集合里就清空 */
+  private applySubjectOptions(): void {
+    const subjects: string[] = OptionsStore.subjectsOfGrade(this.grade);
+    this.subjectOptions = subjects;
+    if (subjects.indexOf(this.subject) < 0) {
+      this.subject = '';
+    }
+  }
+
+  private onGradeSelected(grade: string): void {
+    this.grade = grade;
+    this.applySubjectOptions();
+  }
 
   private onTick(): void {
     if (SessionStore.finished) {
@@ -151,10 +186,10 @@ export struct PhotoPanel {
         .fontColor(Theme.TEXT_SUB)
         .padding({ left: 16 })
       TagSelector({
-        options: GRADE_OPTIONS,
+        options: this.gradeOptions,
         selected: this.grade,
         onSelect: (value: string) => {
-          this.grade = value;
+          this.onGradeSelected(value);
         }
       })
 
@@ -164,7 +199,7 @@ export struct PhotoPanel {
         .padding({ left: 16 })
         .margin({ top: 6 })
       TagSelector({
-        options: SUBJECT_OPTIONS,
+        options: this.subjectOptions,
         selected: this.subject,
         onSelect: (value: string) => {
           this.subject = value;
@@ -251,7 +286,7 @@ export struct PhotoPanel {
 
       Row({ space: 12 }) {
         Column({ space: 3 }) {
-          Text(this.grade + ' · ' + this.subject)
+          Text(this.grade + ' · ' + (this.subject.length > 0 ? this.subject : '请选择科目'))
             .fontSize(12)
             .fontColor(Theme.TEXT)
           Text(this.previewUri.length > 0 ? '已选择 1 张照片' : '尚未选择照片')

@@ -256,11 +256,11 @@ struct QuestionDetailPage {
             this.content = value;
           })
       } else {
-        Text(this.content)
+        Text(this.content.length > 0 ? this.content : '暂无题干，可点右上角「编辑」补充')
           .width('100%')
           .fontSize(15)
           .lineHeight(24)
-          .fontColor(Theme.TEXT)
+          .fontColor(this.content.length > 0 ? Theme.TEXT : Theme.TEXT_WEAK)
       }
     }
     .width('100%')
