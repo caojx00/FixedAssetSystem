@@ -89,6 +89,7 @@
       <!-- 2、已选题目与顺序 -->
       <div class="compose-selected-head">
         <span class="compose-title">已选题目（{{ selected.length }} 题，合计 {{ totalScore }} 分）</span>
+        <span class="compose-selected-hint">可拖拽调整顺序，右侧依次为分值与间距（毫米，留空跟随全局）</span>
         <el-button link type="danger" :disabled="!selected.length" @click="clearSelected">清空已选</el-button>
       </div>
       <div class="compose-selected-wrap">
@@ -113,6 +114,17 @@
                 size="small"
                 controls-position="right"
                 style="width: 110px"
+              />
+              <el-input-number
+                v-model="element.gap"
+                :min="0"
+                :max="100"
+                :precision="0"
+                :step="1"
+                size="small"
+                controls-position="right"
+                :placeholder="'跟随全局（' + questionGap + ' 毫米）'"
+                style="width: 180px"
               />
               <el-button link type="danger" icon="Delete" @click="removeSelected(element)">移除</el-button>
             </div>
@@ -365,7 +377,8 @@ function handleSelectionChange(rows) {
         content: row.content,
         questionType: row.questionType,
         difficulty: row.difficulty,
-        score: 5
+        score: 5,
+        gap: null
       })
     }
   })
@@ -413,7 +426,8 @@ function handleGenerate() {
       questions: selected.value.map((item, index) => ({
         questionId: item.questionId,
         sortNo: index + 1,
-        score: item.score
+        score: item.score,
+        gap: item.gap === null || item.gap === undefined ? undefined : item.gap
       }))
     }
     generatePaper(payload).then(response => {
@@ -449,6 +463,12 @@ defineExpose({ open })
 }
 .compose-title {
   font-weight: 600;
+}
+.compose-selected-hint {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  flex: 1;
+  margin-left: 12px;
 }
 .compose-selected-wrap {
   border: 1px solid var(--el-border-color-lighter);

@@ -129,6 +129,9 @@
             </template>
           </el-table-column>
           <el-table-column label="分值" align="center" prop="score" width="90" />
+          <el-table-column label="间距(毫米)" align="center" width="110">
+            <template #default="scope">{{ rowGap(scope.row) }}</template>
+          </el-table-column>
         </el-table>
       </div>
     </el-drawer>
@@ -214,6 +217,17 @@ function handleView(row) {
   }).catch(() => {
     detailLoading.value = false
   })
+}
+
+/** 每题的题间空白：该题单独设置优先，否则取试卷全局值 */
+function rowGap(row) {
+  if (row.gap !== undefined && row.gap !== null) {
+    return row.gap
+  }
+  if (detail.value.questionGap !== undefined && detail.value.questionGap !== null) {
+    return detail.value.questionGap
+  }
+  return "—"
 }
 
 /** 下载试卷文件 */
