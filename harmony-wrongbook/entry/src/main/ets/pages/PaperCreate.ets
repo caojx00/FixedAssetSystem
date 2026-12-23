@@ -230,7 +230,7 @@ struct PaperCreatePage {
                 .fontSize(13)
                 .fontColor(Theme.TEXT)
                 .layoutWeight(1)
-              Switch({ type: SwitchType.Switch, isOn: this.includeAnswer })
+              Toggle({ type: ToggleType.Switch, isOn: this.includeAnswer })
                 .selectedColor(Theme.PRIMARY)
                 .onChange((value: boolean) => {
                   this.includeAnswer = value;

@@ -15,7 +15,7 @@ import { QuestionListPanel } from '../components/QuestionListPanel';
 @Entry
 @Component
 struct HomePage {
-  @State tabIndex: number = 0;
+  @State currentTab: number = 0;
   @State tick: number = 0;
 
   aboutToAppear(): void {
@@ -63,11 +63,11 @@ struct HomePage {
         .width(22)
         .height(3)
         .borderRadius(2)
-        .backgroundColor(this.tabIndex === index ? Theme.PRIMARY : Color.Transparent)
+        .backgroundColor(this.currentTab === index ? Theme.PRIMARY : Color.Transparent)
       Text(title)
         .fontSize(12)
-        .fontColor(this.tabIndex === index ? Theme.PRIMARY : Theme.TEXT_SUB)
-        .fontWeight(this.tabIndex === index ? FontWeight.Medium : FontWeight.Normal)
+        .fontColor(this.currentTab === index ? Theme.PRIMARY : Theme.TEXT_SUB)
+        .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Normal)
     }
     .width('100%')
     .height('100%')
@@ -117,7 +117,7 @@ struct HomePage {
       .barHeight(56)
       .scrollable(false)
       .onChange((index: number) => {
-        this.tabIndex = index;
+        this.currentTab = index;
         this.tick = this.tick + 1;
       })
     }

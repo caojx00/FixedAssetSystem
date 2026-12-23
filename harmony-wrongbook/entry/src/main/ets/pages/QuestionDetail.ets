@@ -22,14 +22,14 @@ struct QuestionDetailPage {
   @State difficulty: string = '';
   @State originalUrl: string = '';
   @State cleanUrl: string = '';
-  private id: number = 0;
+  private detailId: number = 0;
   private photoId: number = 0;
   private originalPath: string = '';
   private cleanPath: string = '';
 
   aboutToAppear(): void {
-    this.id = this.readId();
-    if (this.id === 0) {
+    this.detailId = this.readId();
+    if (this.detailId === 0) {
       Toast.show('缺少题目参数');
       router.back();
       return;
@@ -52,7 +52,7 @@ struct QuestionDetailPage {
 
   private async loadDetail(): Promise<void> {
     try {
-      const item: QuestionItem = await Api.getQuestion(this.id);
+      const item: QuestionItem = await Api.getQuestion(this.detailId);
       this.grade = item.grade;
       this.subject = item.subject;
       this.content = item.content;
@@ -79,7 +79,7 @@ struct QuestionDetailPage {
       return;
     }
     const body: QuestionUpdateBody = {
-      questionId: this.id,
+      questionId: this.detailId,
       grade: this.grade,
       subject: this.subject,
       content: this.content,
@@ -126,7 +126,7 @@ struct QuestionDetailPage {
 
   private async doDelete(): Promise<void> {
     try {
-      await Api.deleteQuestions(String(this.id));
+      await Api.deleteQuestions(String(this.detailId));
       Toast.show('已删除');
       router.back();
     } catch (err) {

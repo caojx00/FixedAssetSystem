@@ -20,11 +20,11 @@ struct PaperDetailPage {
   @State totalScore: number = 0;
   @State questionCount: number = 0;
   @State questions: PaperQuestionItem[] = [];
-  private id: number = 0;
+  private detailId: number = 0;
 
   aboutToAppear(): void {
-    this.id = this.readId();
-    if (this.id === 0) {
+    this.detailId = this.readId();
+    if (this.detailId === 0) {
       Toast.show('缺少试卷参数');
       router.back();
       return;
@@ -47,7 +47,7 @@ struct PaperDetailPage {
 
   private async loadDetail(): Promise<void> {
     try {
-      const paper: PaperInfo = await Api.getPaper(this.id);
+      const paper: PaperInfo = await Api.getPaper(this.detailId);
       this.title = paper.title;
       this.grade = paper.grade;
       this.subject = paper.subject;
@@ -84,10 +84,10 @@ struct PaperDetailPage {
     this.downloading = true;
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      const buffer: ArrayBuffer = await Api.downloadPaper(this.id, format);
+      const buffer: ArrayBuffer = await Api.downloadPaper(this.detailId, format);
       const isPdf: boolean = format === 'pdf';
       const ext: string = isPdf ? '.pdf' : '.docx';
-      const fileName: string = 'paper_' + this.id + '_' + Date.now() + ext;
+      const fileName: string = 'paper_' + this.detailId + '_' + Date.now() + ext;
       const filePath: string = FileUtil.buildCachePath(context, fileName);
       FileUtil.saveArrayBuffer(filePath, buffer);
       await ShareUtil.shareFile(context, filePath, this.title + ext, isPdf);
@@ -121,7 +121,7 @@ struct PaperDetailPage {
 
   private async doDelete(): Promise<void> {
     try {
-      await Api.deletePapers(String(this.id));
+      await Api.deletePapers(String(this.detailId));
       Toast.show('已删除');
       router.back();
     } catch (err) {
