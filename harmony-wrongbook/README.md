@@ -100,6 +100,9 @@ harmony-wrongbook/
 - **错题详情**：带笔迹原图与去手写图左右对比、题干、答案、解析；支持编辑（题干/答案/解析/题型/难度）与删除。
 - **组卷**：从错题本勾选的题目进入，可上移/下移调整顺序、逐题设分值，填写标题、年级、科目、是否附答案，
   并可设置「题间空白」（无 / 小 10mm / 中 20mm / 大 30mm，默认小），生成后跳转试卷详情展示试卷信息与题目列表。
+- **单题空白**：组卷页每道已选题下方可单独设置题间空白（默认 / 无 / 小 10 / 中 20 / 大 30），
+  默认「默认」即跟随全局设置；改全局时只有「默认」的题跟着变，单独设过的题保持不变。
+  提交时单独设过的题带 `questions[].gap`（整数毫米），跟随全局的题不传该字段。
 - **试卷**：试卷列表（分页、删除）、详情、下载 PDF / Word 到应用缓存目录并拉起系统分享面板、删除。
 - **首页**：底部导航串起「拍照 / 错题本 / 试卷」，切换 tab 或页面重新显示时自动刷新列表。
 - **切题结果页**：只展示切好的题块图片（可查看去手写前后对比），不展示 OCR 识别文字；
@@ -122,7 +125,7 @@ harmony-wrongbook/
 | 错题详情 | `GET /wrongbook/question/{questionId}` | 路径参数 | `data`（`WbQuestion`） |
 | 修改错题 | `PUT /wrongbook/question` | JSON `WbQuestion`，主键 `questionId` | `code` / `msg` |
 | 删除错题 | `DELETE /wrongbook/question/{questionIds}` | 路径参数，可逗号分隔 | `code` / `msg` |
-| 组卷 | `POST /wrongbook/paper/generate` | JSON `{ title, grade, subject, includeAnswer("1"/"0"), questionGap(毫米), questions: [{ questionId, sortNo, score }] }` | `data`（`WbPaper`，含 `paperId`，不含题目明细） |
+| 组卷 | `POST /wrongbook/paper/generate` | JSON `{ title, grade, subject, includeAnswer("1"/"0"), questionGap(毫米), questions: [{ questionId, sortNo, score, gap? }] }`，`gap` 为单题空白（整数毫米），跟随全局时省略 | `data`（`WbPaper`，含 `paperId`，不含题目明细） |
 | 试卷列表 | `GET /wrongbook/paper/list` | query `pageNum`、`pageSize`、`title` | `rows[]`、`total` |
 | 试卷详情 | `GET /wrongbook/paper/{paperId}` | 路径参数 | `data`（`WbPaper`，`questions[]` 内每题带 `question` 明细） |
 | 下载试卷 | `GET /wrongbook/paper/download/{paperId}?format=pdf\|word` | 需 token（请求头） | 二进制流（pdf / docx） |
@@ -172,7 +175,7 @@ harmony-wrongbook/
 4. **错题详情**：查看原图与去手写对比、题干、答案、解析；点「编辑」修改题干/答案/解析与题型难度，
    「保存」调用 PUT；「删除这道错题」二次确认后删除并返回（被试卷引用时展示后端提示）。
 5. **组卷**：错题本勾选 →「去组卷」→ 填标题、选年级科目、设置是否附答案 → 逐题改分值、
-   用 ↑/↓ 调整顺序（总分实时汇总）→「生成试卷」→ 跳转试卷详情。
+   用 ↑/↓ 调整顺序（总分实时汇总）→ 需要时按题设置「题间空白」（默认跟随上面的全局值）→「生成试卷」→ 跳转试卷详情。
 6. **试卷**（tab3）：列表分页；点卡片进详情；详情底部「下载 PDF / 下载 Word」→ 下载到缓存后拉起系统分享；
    详情右上「删除」二次确认后删除并返回。
 7. **退出登录**：首页右上角「退出」→ 确认后清除 token 回到登录页。
@@ -201,7 +204,7 @@ harmony-wrongbook/
 沙箱内没有 DevEco Studio 与 HarmonyOS SDK，本工程**未经过编译与真机运行**，以下内容需重点验证：
 
 1. 工程能否 Sync / 编译通过（`build-profile.json5`、`hvigorfile.ts`、`module.json5` 按 API 12 规范手写）。
-2. 后端 `/wrongbook/**` 不在本仓库分支，`questionId` / `paperId` / `sortNo` / `includeAnswer` / 试卷明细嵌套 `question` / 下载文件格式均为按契约推断，需与后端实现核对。
+2. 后端 `/wrongbook/**` 不在本仓库分支，`questionId` / `paperId` / `sortNo` / `includeAnswer` / `questions[].gap` / 试卷明细嵌套 `question` / 下载文件格式均为按契约推断，需与后端实现核对。
 3. 字典类型名 `wb_grade` / `wb_subject` 为假设值；若字典不存在或 `dictLabel` 不是「小学一年级」「语文」这类文案，
    客户端会自动回退到本地兜底列表（`constants/Options.ets`），此时学段联动仍然可用。
 4. 工程未包含 hvigor 包装脚本，首次 Sync 若提示缺少 `hvigorw`，按 IDE 提示生成或用 DevEco 自带工具链构建。

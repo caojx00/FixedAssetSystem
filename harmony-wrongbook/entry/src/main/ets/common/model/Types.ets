@@ -192,6 +192,8 @@ export interface PaperQuestionInput {
   questionId: number;
   sortNo: number;
   score: number;
+  /** 本题题间空白，整数毫米：0 / 10 / 20 / 30；跟随全局时不传该字段 */
+  gap?: number;
 }
 
 /** 组卷请求体（对应 WbPaperGenerateRequest） */

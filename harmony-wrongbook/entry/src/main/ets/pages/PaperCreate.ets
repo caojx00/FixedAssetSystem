@@ -8,9 +8,13 @@ import { PaperDraftStore } from '../common/store/PaperDraftStore';
 import { Toast } from '../common/utils/Toast';
 import { TagSelector } from '../components/TagSelector';
 
-/** 题间空白选项：标签与毫米值一一对应，默认「小」（10 毫米） */
+/** 全局题间空白选项：标签与毫米值一一对应，默认「小」（10 毫米） */
 const GAP_LABELS: string[] = ['无', '小', '中', '大'];
 const GAP_VALUES: number[] = [0, 10, 20, 30];
+
+/** 单题题间空白选项：-1 表示「默认」，跟随全局设置 */
+const ITEM_GAP_LABELS: string[] = ['默认', '无', '小 10', '中 20', '大 30'];
+const ITEM_GAP_VALUES: number[] = [-1, 0, 10, 20, 30];
 
 /** 组卷：从错题本勾选的题目，调整顺序、逐题设分值后生成试卷 */
 @Entry
@@ -18,6 +22,8 @@ const GAP_VALUES: number[] = [0, 10, 20, 30];
 struct PaperCreatePage {
   @State items: QuestionItem[] = [];
   @State scores: string[] = [];
+  /** 每题题间空白（毫米），-1 表示跟随全局 questionGap */
+  @State itemGaps: number[] = [];
   @State gradeOptions: string[] = GRADE_OPTIONS;
   @State subjectOptions: string[] = StageUtil.subjectsOfGrade(GRADE_OPTIONS[2]);
   @State title: string = '';
@@ -38,11 +44,14 @@ struct PaperCreatePage {
     }
     const items: QuestionItem[] = PaperDraftStore.questions.slice();
     const scores: string[] = [];
+    const itemGaps: number[] = [];
     for (let i = 0; i < items.length; i++) {
       scores.push('5');
+      itemGaps.push(-1);
     }
     this.items = items;
     this.scores = scores;
+    this.itemGaps = itemGaps;
     this.grade = PaperDraftStore.grade.length > 0 ? PaperDraftStore.grade : GRADE_OPTIONS[2];
     this.subject = PaperDraftStore.subject;
     this.applySubjectOptions(true);
@@ -54,6 +63,21 @@ struct PaperCreatePage {
   private gapLabel(index: number): string {
     const value: number = GAP_VALUES[index];
     return value > 0 ? GAP_LABELS[index] + ' ' + value + 'mm' : GAP_LABELS[index];
+  }
+
+  /** 单题空白的说明文案，「默认」时直接显示全局值 */
+  private itemGapHint(index: number): string {
+    const gap: number = this.itemGaps[index];
+    if (gap < 0) {
+      return '跟随全局 ' + this.questionGap + 'mm';
+    }
+    return gap > 0 ? gap + 'mm' : '无空白';
+  }
+
+  private setItemGap(index: number, gap: number): void {
+    const itemGaps: number[] = this.itemGaps.slice();
+    itemGaps[index] = gap;
+    this.itemGaps = itemGaps;
   }
 
   private autoTitle(): string {
@@ -125,6 +149,12 @@ struct PaperCreatePage {
     scores[index] = scores[target];
     scores[target] = score;
     this.scores = scores;
+
+    const itemGaps: number[] = this.itemGaps.slice();
+    const gap: number = itemGaps[index];
+    itemGaps[index] = itemGaps[target];
+    itemGaps[target] = gap;
+    this.itemGaps = itemGaps;
   }
 
   private async generate(): Promise<void> {
@@ -144,11 +174,22 @@ struct PaperCreatePage {
         Toast.show('第 ' + (i + 1) + ' 题的分值需大于 0');
         return;
       }
-      questions.push({
-        questionId: this.items[i].questionId,
-        sortNo: i + 1,
-        score: score
-      });
+      const gap: number = this.itemGaps[i];
+      if (gap < 0) {
+        // 「默认」跟随全局，不传 gap
+        questions.push({
+          questionId: this.items[i].questionId,
+          sortNo: i + 1,
+          score: score
+        });
+      } else {
+        questions.push({
+          questionId: this.items[i].questionId,
+          sortNo: i + 1,
+          score: score,
+          gap: gap
+        });
+      }
     }
     const body: PaperGenerateBody = {
       title: title,
@@ -206,59 +247,97 @@ struct PaperCreatePage {
 
   @Builder
   questionRow(index: number) {
-    Row({ space: 10 }) {
-      Column({ space: 4 }) {
-        Row({ space: 6 }) {
-          Text('第 ' + (index + 1) + ' 题')
-            .fontSize(12)
-            .fontColor(Theme.PRIMARY)
-          Text('\u2191')
+    Column({ space: 6 }) {
+      Row({ space: 10 }) {
+        Column({ space: 4 }) {
+          Row({ space: 6 }) {
+            Text('第 ' + (index + 1) + ' 题')
+              .fontSize(12)
+              .fontColor(Theme.PRIMARY)
+            Text('\u2191')
+              .fontSize(13)
+              .fontColor(index === 0 ? Theme.TEXT_WEAK : Theme.TEXT_SUB)
+              .padding(4)
+              .onClick(() => {
+                this.move(index, -1);
+              })
+            Text('\u2193')
+              .fontSize(13)
+              .fontColor(index === this.items.length - 1 ? Theme.TEXT_WEAK : Theme.TEXT_SUB)
+              .padding(4)
+              .onClick(() => {
+                this.move(index, 1);
+              })
+          }
+
+          Text(this.items[index].content)
+            .width('100%')
             .fontSize(13)
-            .fontColor(index === 0 ? Theme.TEXT_WEAK : Theme.TEXT_SUB)
-            .padding(4)
-            .onClick(() => {
-              this.move(index, -1);
-            })
-          Text('\u2193')
-            .fontSize(13)
-            .fontColor(index === this.items.length - 1 ? Theme.TEXT_WEAK : Theme.TEXT_SUB)
-            .padding(4)
-            .onClick(() => {
-              this.move(index, 1);
-            })
+            .fontColor(Theme.TEXT)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
 
-        Text(this.items[index].content)
-          .width('100%')
+        TextInput({ text: this.scores[index] })
+          .width(56)
+          .height(36)
+          .type(InputType.Number)
+          .textAlign(TextAlign.Center)
           .fontSize(13)
-          .fontColor(Theme.TEXT)
-          .maxLines(2)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .backgroundColor(Theme.BG)
+          .borderRadius(8)
+          .onChange((value: string) => {
+            this.scores[index] = value;
+          })
+
+        Text('分')
+          .fontSize(11)
+          .fontColor(Theme.TEXT_SUB)
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
 
-      TextInput({ text: this.scores[index] })
-        .width(56)
-        .height(36)
-        .type(InputType.Number)
-        .textAlign(TextAlign.Center)
-        .fontSize(13)
-        .backgroundColor(Theme.BG)
-        .borderRadius(8)
-        .onChange((value: string) => {
-          this.scores[index] = value;
-        })
+      Divider()
+        .color(Theme.LINE)
+        .strokeWidth(1)
+        .margin({ top: 2, bottom: 2 })
 
-      Text('分')
-        .fontSize(11)
-        .fontColor(Theme.TEXT_SUB)
+      Row() {
+        Text('题间空白')
+          .fontSize(11)
+          .fontColor(Theme.TEXT_SUB)
+        Text(this.itemGapHint(index))
+          .fontSize(11)
+          .fontColor(Theme.TEXT_WEAK)
+          .layoutWeight(1)
+          .textAlign(TextAlign.End)
+      }
+      .width('100%')
+
+      Row({ space: 6 }) {
+        ForEach(ITEM_GAP_VALUES, (value: number, idx: number) => {
+          Text(ITEM_GAP_LABELS[idx])
+            .layoutWeight(1)
+            .height(28)
+            .textAlign(TextAlign.Center)
+            .fontSize(11)
+            .fontColor(this.itemGaps[index] === value ? Color.White : Theme.TEXT_SUB)
+            .backgroundColor(this.itemGaps[index] === value ? Theme.PRIMARY : Theme.BG)
+            .borderRadius(14)
+            .onClick(() => {
+              this.setItemGap(index, value);
+            })
+        }, (value: number) => 'item-gap-' + value)
+      }
+      .width('100%')
     }
     .width('100%')
     .padding(12)
     .backgroundColor(Theme.CARD)
     .borderRadius(Theme.RADIUS)
-    .alignItems(VerticalAlign.Center)
+    .alignItems(HorizontalAlign.Start)
   }
 
   build() {
