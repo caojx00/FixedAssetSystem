@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sciclife.wrongbook.mapper.WbPaperMapper">
+
+	<resultMap type="WbPaper" id="WbPaperResult">
+		<id     property="paperId"       column="paper_id"       />
+		<result property="title"         column="title"          />
+		<result property="grade"         column="grade"          />
+		<result property="subject"       column="subject"        />
+		<result property="includeAnswer" column="include_answer" />
+		<result property="questionCount" column="question_count" />
+		<result property="totalScore"    column="total_score"    />
+		<result property="pdfPath"       column="pdf_path"       />
+		<result property="wordPath"      column="word_path"      />
+		<result property="deptId"        column="dept_id"        />
+		<result property="createBy"      column="create_by"      />
+		<result property="createTime"    column="create_time"    />
+		<result property="updateBy"      column="update_by"      />
+		<result property="updateTime"    column="update_time"    />
+		<result property="remark"        column="remark"         />
+	</resultMap>
+
+	<sql id="selectWbPaperVo">
+		select paper_id, title, grade, subject, include_answer, question_count, total_score, pdf_path, word_path,
+		       dept_id, create_by, create_time, update_by, update_time, remark
+		from wb_paper
+	</sql>
+
+	<select id="selectWbPaperList" parameterType="WbPaper" resultMap="WbPaperResult">
+		<include refid="selectWbPaperVo"/>
+		<where>
+			<if test="title != null and title != ''">
+				AND title like concat('%', #{title}, '%')
+			</if>
+			<if test="grade != null and grade != ''">
+				AND grade = #{grade}
+			</if>
+			<if test="subject != null and subject != ''">
+				AND subject = #{subject}
+			</if>
+			<if test="includeAnswer != null and includeAnswer != ''">
+				AND include_answer = #{includeAnswer}
+			</if>
+			<if test="createBy != null and createBy != ''">
+				AND create_by = #{createBy}
+			</if>
+		</where>
+		order by paper_id desc
+	</select>
+
+	<select id="selectWbPaperByPaperId" parameterType="Long" resultMap="WbPaperResult">
+		<include refid="selectWbPaperVo"/>
+		where paper_id = #{paperId}
+	</select>
+
+	<insert id="insertWbPaper" parameterType="WbPaper" useGeneratedKeys="true" keyProperty="paperId">
+		insert into wb_paper(
+			title,
+			grade,
+			subject,
+			include_answer,
+			question_count,
+			total_score,
+			<if test="pdfPath != null and pdfPath != ''">pdf_path,</if>
+			<if test="wordPath != null and wordPath != ''">word_path,</if>
+			<if test="deptId != null">dept_id,</if>
+			<if test="createBy != null and createBy != ''">create_by,</if>
+			<if test="remark != null and remark != ''">remark,</if>
+			create_time
+		)values(
+			#{title},
+			#{grade},
+			#{subject},
+			#{includeAnswer},
+			#{questionCount},
+			#{totalScore},
+			<if test="pdfPath != null and pdfPath != ''">#{pdfPath},</if>
+			<if test="wordPath != null and wordPath != ''">#{wordPath},</if>
+			<if test="deptId != null">#{deptId},</if>
+			<if test="createBy != null and createBy != ''">#{createBy},</if>
+			<if test="remark != null and remark != ''">#{remark},</if>
+			sysdate()
+		)
+	</insert>
+
+	<update id="updateWbPaper" parameterType="WbPaper">
+		update wb_paper
+		<set>
+			<if test="title != null and title != ''">title = #{title},</if>
+			<if test="grade != null and grade != ''">grade = #{grade},</if>
+			<if test="subject != null and subject != ''">subject = #{subject},</if>
+			<if test="includeAnswer != null and includeAnswer != ''">include_answer = #{includeAnswer},</if>
+			<if test="questionCount != null">question_count = #{questionCount},</if>
+			<if test="totalScore != null">total_score = #{totalScore},</if>
+			<if test="pdfPath != null">pdf_path = #{pdfPath},</if>
+			<if test="wordPath != null">word_path = #{wordPath},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			update_time = sysdate()
+		</set>
+		where paper_id = #{paperId}
+	</update>
+
+	<delete id="deleteWbPaperByPaperIds" parameterType="Long">
+		delete from wb_paper where paper_id in
+		<foreach collection="array" item="paperId" open="(" separator="," close=")">
+			#{paperId}
+		</foreach>
+	</delete>
+
+</mapper>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sciclife.wrongbook.mapper.WbPaperQuestionMapper">
+
+	<resultMap type="WbPaperQuestion" id="WbPaperQuestionResult">
+		<id     property="id"         column="id"          />
+		<result property="paperId"    column="paper_id"    />
+		<result property="questionId" column="question_id" />
+		<result property="sortNo"     column="sort_no"     />
+		<result property="score"      column="score"       />
+		<association property="question" javaType="WbQuestion" columnPrefix="q_">
+			<id     property="questionId"    column="question_id"    />
+			<result property="photoId"       column="photo_id"       />
+			<result property="grade"         column="grade"          />
+			<result property="subject"       column="subject"        />
+			<result property="questionType"  column="question_type"  />
+			<result property="difficulty"    column="difficulty"     />
+			<result property="content"       column="content"        />
+			<result property="answer"        column="answer"         />
+			<result property="analysis"      column="analysis"       />
+			<result property="originalImage" column="original_image" />
+			<result property="cleanImage"    column="clean_image"    />
+			<result property="status"        column="status"         />
+		</association>
+	</resultMap>
+
+	<select id="selectWbPaperQuestionByPaperId" parameterType="Long" resultMap="WbPaperQuestionResult">
+		select pq.id, pq.paper_id, pq.question_id, pq.sort_no, pq.score,
+		       q.question_id as q_question_id, q.photo_id as q_photo_id, q.grade as q_grade,
+		       q.subject as q_subject, q.question_type as q_question_type, q.difficulty as q_difficulty,
+		       q.content as q_content, q.answer as q_answer, q.analysis as q_analysis,
+		       q.original_image as q_original_image, q.clean_image as q_clean_image, q.status as q_status
+		from wb_paper_question pq
+		left join wb_question q on q.question_id = pq.question_id
+		where pq.paper_id = #{paperId}
+		order by pq.sort_no asc, pq.id asc
+	</select>
+
+	<insert id="batchInsertWbPaperQuestion" parameterType="java.util.List">
+		insert into wb_paper_question(paper_id, question_id, sort_no, score) values
+		<foreach collection="list" item="item" separator=",">
+			(#{item.paperId}, #{item.questionId}, #{item.sortNo}, #{item.score})
+		</foreach>
+	</insert>
+
+	<select id="countWbPaperQuestionByQuestionIds" parameterType="Long" resultType="int">
+		select count(1) from wb_paper_question where question_id in
+		<foreach collection="array" item="questionId" open="(" separator="," close=")">
+			#{questionId}
+		</foreach>
+	</select>
+
+	<delete id="deleteWbPaperQuestionByPaperIds" parameterType="Long">
+		delete from wb_paper_question where paper_id in
+		<foreach collection="array" item="paperId" open="(" separator="," close=")">
+			#{paperId}
+		</foreach>
+	</delete>
+
+</mapper>

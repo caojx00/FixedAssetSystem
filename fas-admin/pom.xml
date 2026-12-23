@@ -60,6 +60,12 @@
             <artifactId>fas-fixManage</artifactId>
         </dependency>
 
+        <!-- 错题本与组卷-->
+        <dependency>
+            <groupId>com.sciclife</groupId>
+            <artifactId>fas-wrongbook</artifactId>
+        </dependency>
+
         <!-- 定时任务-->
         <dependency>
             <groupId>com.sciclife</groupId>

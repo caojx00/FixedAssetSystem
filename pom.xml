@@ -27,6 +27,7 @@
         <oshi.version>7.4.4</oshi.version>
         <commons.io.version>2.22.0</commons.io.version>
         <poi.version>5.5.1</poi.version>
+        <openpdf.version>2.0.3</openpdf.version>
         <velocity.version>2.3</velocity.version>
         <jwt.version>0.9.1</jwt.version>
         <jaxb-api.version>2.3.1</jaxb-api.version>
@@ -107,6 +108,13 @@
                 <version>${poi.version}</version>
             </dependency>
 
+            <!-- PDF导出（支持中文嵌入字体） -->
+            <dependency>
+                <groupId>com.github.librepdf</groupId>
+                <artifactId>openpdf</artifactId>
+                <version>${openpdf.version}</version>
+            </dependency>
+
             <!-- velocity代码生成使用模板 -->
             <dependency>
                 <groupId>org.apache.velocity</groupId>
@@ -170,6 +178,13 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- 错题本模块-->
+            <dependency>
+                <groupId>com.sciclife</groupId>
+                <artifactId>fas-wrongbook</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
             <!-- 通用工具-->
             <dependency>
                 <groupId>com.sciclife</groupId>
@@ -185,6 +200,7 @@
         <module>fas-framework</module>
         <module>fas-system</module>
         <module>fas-fixManage</module>
+        <module>fas-wrongbook</module>
         <module>fas-quartz</module>
         <module>fas-generator</module>
         <module>fas-common</module>
