@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sciclife.wrongbook.mapper.WbPhotoMapper">
+
+	<resultMap type="WbPhoto" id="WbPhotoResult">
+		<id     property="photoId"    column="photo_id"    />
+		<result property="imagePath"  column="image_path"  />
+		<result property="imageName"  column="image_name"  />
+		<result property="grade"      column="grade"       />
+		<result property="subject"    column="subject"     />
+		<result property="blockCount" column="block_count" />
+		<result property="ocrResult"  column="ocr_result"  />
+		<result property="status"     column="status"      />
+		<result property="deptId"     column="dept_id"     />
+		<result property="createBy"   column="create_by"   />
+		<result property="createTime" column="create_time" />
+		<result property="updateBy"   column="update_by"   />
+		<result property="updateTime" column="update_time" />
+		<result property="remark"     column="remark"      />
+	</resultMap>
+
+	<sql id="selectWbPhotoVo">
+		select photo_id, image_path, image_name, grade, subject, block_count, ocr_result, status, dept_id,
+		       create_by, create_time, update_by, update_time, remark
+		from wb_photo
+	</sql>
+
+	<select id="selectWbPhotoList" parameterType="WbPhoto" resultMap="WbPhotoResult">
+		select photo_id, image_path, image_name, grade, subject, block_count, status, dept_id,
+		       create_by, create_time, update_by, update_time, remark
+		from wb_photo
+		<where>
+			<if test="grade != null and grade != ''">
+				AND grade = #{grade}
+			</if>
+			<if test="subject != null and subject != ''">
+				AND subject = #{subject}
+			</if>
+			<if test="status != null and status != ''">
+				AND status = #{status}
+			</if>
+			<if test="createBy != null and createBy != ''">
+				AND create_by = #{createBy}
+			</if>
+		</where>
+		order by photo_id desc
+	</select>
+
+	<select id="selectWbPhotoByPhotoId" parameterType="Long" resultMap="WbPhotoResult">
+		<include refid="selectWbPhotoVo"/>
+		where photo_id = #{photoId}
+	</select>
+
+	<insert id="insertWbPhoto" parameterType="WbPhoto" useGeneratedKeys="true" keyProperty="photoId">
+		insert into wb_photo(
+			image_path,
+			image_name,
+			<if test="grade != null and grade != ''">grade,</if>
+			<if test="subject != null and subject != ''">subject,</if>
+			block_count,
+			<if test="ocrResult != null">ocr_result,</if>
+			status,
+			<if test="deptId != null">dept_id,</if>
+			<if test="createBy != null and createBy != ''">create_by,</if>
+			<if test="remark != null and remark != ''">remark,</if>
+			create_time
+		)values(
+			#{imagePath},
+			#{imageName},
+			<if test="grade != null and grade != ''">#{grade},</if>
+			<if test="subject != null and subject != ''">#{subject},</if>
+			#{blockCount},
+			<if test="ocrResult != null">#{ocrResult},</if>
+			#{status},
+			<if test="deptId != null">#{deptId},</if>
+			<if test="createBy != null and createBy != ''">#{createBy},</if>
+			<if test="remark != null and remark != ''">#{remark},</if>
+			sysdate()
+		)
+	</insert>
+
+	<delete id="deleteWbPhotoByPhotoIds" parameterType="Long">
+		delete from wb_photo where photo_id in
+		<foreach collection="array" item="photoId" open="(" separator="," close=")">
+			#{photoId}
+		</foreach>
+	</delete>
+
+</mapper>

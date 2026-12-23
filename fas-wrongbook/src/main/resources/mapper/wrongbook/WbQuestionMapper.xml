@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sciclife.wrongbook.mapper.WbQuestionMapper">
+
+	<resultMap type="WbQuestion" id="WbQuestionResult">
+		<id     property="questionId"    column="question_id"    />
+		<result property="photoId"       column="photo_id"       />
+		<result property="grade"         column="grade"          />
+		<result property="subject"       column="subject"        />
+		<result property="questionType"  column="question_type"  />
+		<result property="difficulty"    column="difficulty"     />
+		<result property="content"       column="content"        />
+		<result property="answer"        column="answer"         />
+		<result property="analysis"      column="analysis"       />
+		<result property="originalImage" column="original_image" />
+		<result property="cleanImage"    column="clean_image"    />
+		<result property="status"        column="status"         />
+		<result property="deptId"        column="dept_id"        />
+		<result property="createBy"      column="create_by"      />
+		<result property="createTime"    column="create_time"    />
+		<result property="updateBy"      column="update_by"      />
+		<result property="updateTime"    column="update_time"    />
+		<result property="remark"        column="remark"         />
+	</resultMap>
+
+	<sql id="selectWbQuestionVo">
+		select question_id, photo_id, grade, subject, question_type, difficulty, content, answer, analysis,
+		       original_image, clean_image, status, dept_id, create_by, create_time, update_by, update_time, remark
+		from wb_question
+	</sql>
+
+	<select id="selectWbQuestionList" parameterType="WbQuestion" resultMap="WbQuestionResult">
+		<include refid="selectWbQuestionVo"/>
+		<where>
+			<if test="grade != null and grade != ''">
+				AND grade = #{grade}
+			</if>
+			<if test="subject != null and subject != ''">
+				AND subject = #{subject}
+			</if>
+			<if test="questionType != null and questionType != ''">
+				AND question_type = #{questionType}
+			</if>
+			<if test="difficulty != null and difficulty != ''">
+				AND difficulty = #{difficulty}
+			</if>
+			<if test="status != null and status != ''">
+				AND status = #{status}
+			</if>
+			<if test="photoId != null">
+				AND photo_id = #{photoId}
+			</if>
+			<if test="createBy != null and createBy != ''">
+				AND create_by = #{createBy}
+			</if>
+			<if test="content != null and content != ''">
+				AND content like concat('%', #{content}, '%')
+			</if>
+			<if test="keyword != null and keyword != ''">
+				AND (content like concat('%', #{keyword}, '%')
+					or answer like concat('%', #{keyword}, '%')
+					or analysis like concat('%', #{keyword}, '%'))
+			</if>
+			<if test="params.keyword != null and params.keyword != ''">
+				AND (content like concat('%', #{params.keyword}, '%')
+					or answer like concat('%', #{params.keyword}, '%')
+					or analysis like concat('%', #{params.keyword}, '%'))
+			</if>
+		</where>
+		order by question_id desc
+	</select>
+
+	<select id="selectWbQuestionByQuestionId" parameterType="Long" resultMap="WbQuestionResult">
+		<include refid="selectWbQuestionVo"/>
+		where question_id = #{questionId}
+	</select>
+
+	<select id="selectWbQuestionByIds" parameterType="Long" resultMap="WbQuestionResult">
+		<include refid="selectWbQuestionVo"/>
+		where question_id in
+		<foreach collection="array" item="questionId" open="(" separator="," close=")">
+			#{questionId}
+		</foreach>
+	</select>
+
+	<select id="countWbQuestionByIds" parameterType="Long" resultType="int">
+		select count(1) from wb_question where question_id in
+		<foreach collection="array" item="questionId" open="(" separator="," close=")">
+			#{questionId}
+		</foreach>
+	</select>
+
+	<insert id="insertWbQuestion" parameterType="WbQuestion" useGeneratedKeys="true" keyProperty="questionId">
+		insert into wb_question(
+			<if test="photoId != null">photo_id,</if>
+			grade,
+			subject,
+			<if test="questionType != null and questionType != ''">question_type,</if>
+			<if test="difficulty != null and difficulty != ''">difficulty,</if>
+			content,
+			<if test="answer != null">answer,</if>
+			<if test="analysis != null">analysis,</if>
+			<if test="originalImage != null and originalImage != ''">original_image,</if>
+			<if test="cleanImage != null and cleanImage != ''">clean_image,</if>
+			status,
+			<if test="deptId != null">dept_id,</if>
+			<if test="createBy != null and createBy != ''">create_by,</if>
+			<if test="remark != null and remark != ''">remark,</if>
+			create_time
+		)values(
+			<if test="photoId != null">#{photoId},</if>
+			#{grade},
+			#{subject},
+			<if test="questionType != null and questionType != ''">#{questionType},</if>
+			<if test="difficulty != null and difficulty != ''">#{difficulty},</if>
+			#{content},
+			<if test="answer != null">#{answer},</if>
+			<if test="analysis != null">#{analysis},</if>
+			<if test="originalImage != null and originalImage != ''">#{originalImage},</if>
+			<if test="cleanImage != null and cleanImage != ''">#{cleanImage},</if>
+			#{status},
+			<if test="deptId != null">#{deptId},</if>
+			<if test="createBy != null and createBy != ''">#{createBy},</if>
+			<if test="remark != null and remark != ''">#{remark},</if>
+			sysdate()
+		)
+	</insert>
+
+	<update id="updateWbQuestion" parameterType="WbQuestion">
+		update wb_question
+		<set>
+			<if test="photoId != null">photo_id = #{photoId},</if>
+			<if test="grade != null and grade != ''">grade = #{grade},</if>
+			<if test="subject != null and subject != ''">subject = #{subject},</if>
+			<if test="questionType != null">question_type = #{questionType},</if>
+			<if test="difficulty != null">difficulty = #{difficulty},</if>
+			<if test="content != null and content != ''">content = #{content},</if>
+			<if test="answer != null">answer = #{answer},</if>
+			<if test="analysis != null">analysis = #{analysis},</if>
+			<if test="originalImage != null">original_image = #{originalImage},</if>
+			<if test="cleanImage != null">clean_image = #{cleanImage},</if>
+			<if test="status != null and status != ''">status = #{status},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			update_time = sysdate()
+		</set>
+		where question_id = #{questionId}
+	</update>
+
+	<delete id="deleteWbQuestionByQuestionIds" parameterType="Long">
+		delete from wb_question where question_id in
+		<foreach collection="array" item="questionId" open="(" separator="," close=")">
+			#{questionId}
+		</foreach>
+	</delete>
+
+</mapper>
