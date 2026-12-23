@@ -4,7 +4,8 @@
 第二版补上「错题本 → 组卷 → 试卷（下载/分享）」与首页底部导航。
 
 技术栈：HarmonyOS NEXT、Stage 模型、ArkTS / ArkUI，最低 API 12。
-接口契约已与仓库后端 `fas-wrongbook` 模块（`WbQuestionController` / `WbPaperController` / `WbPhotoController`）核对。
+后端 `/wrongbook/**` 的实现目前不在本仓库分支内，客户端按任务给定的接口契约实现；
+字段命名与取值约定见第 6 节，标注为「假设」的部分需与后端实现对齐。
 
 ## 1. 环境版本
 
@@ -123,16 +124,18 @@ harmony-wrongbook/
 
 实现要点：
 
-- 列表响应按 RuoYi `TableDataInfo` 解析（`rows` + `total`），分页参数 `pageNum` / `pageSize`。
-- 错题主键是 `questionId`，试卷主键是 `paperId`；组卷题序字段是 `sortNo`（不是 `sort`）。
-- `deHandwriting` 后端用 `@RequestParam` 接收，客户端以 `application/x-www-form-urlencoded` 提交 `imagePath`。
+- 假设：列表响应按 RuoYi `TableDataInfo` 解析（`rows` + `total`），分页参数 `pageNum` / `pageSize`。
+- 假设：错题主键为 `questionId`、试卷主键为 `paperId`、组卷题序字段为 `sortNo`（若后端用 `id` / `sort`，只需改 `Types.ets` 与相关页面取值）。
+- 假设：`deHandwriting` 以普通表单参数接收 `imagePath`，客户端用 `application/x-www-form-urlencoded` 提交；若后端收 JSON，改 `Api.deHandwriting` 一处即可。
 - 切题返回的 `data.photo` 是拍照记录对象（`photoId`、`imagePath`），保存错题时回传 `photoId`。
-- 年级/科目/题型/难度必须落在后端 `WbConstants` 白名单内，客户端选项已与之逐项对齐。
+- 假设：年级/科目/题型/难度的取值落在后端白名单内，具体文案见下表，对齐后只需改 `constants/Options.ets`。
 - 下载走 `http` 的 `ARRAY_BUFFER` 返回类型，同样带 `Authorization` 头；拿到二进制后写入 `context.cacheDir`。
 - 分享用 Share Kit：`fileUri.getUriFromPath()` 转应用文件 uri，`systemShare.ShareController` 拉起系统面板。
-- 删除被试卷引用的错题时后端会拒绝（`所选错题已被试卷引用…`），客户端直接展示后端 `msg`。
+- 删除失败（例如错题已被试卷引用）时，客户端直接展示后端返回的 `msg`。
 
 ### 字段与取值约定
+
+以下取值是客户端约定，后端校验规则需对齐（不一致时只改 `constants/Options.ets`）：
 
 | 项 | 取值 |
 | --- | --- |
@@ -144,9 +147,9 @@ harmony-wrongbook/
 
 ### 仍需注意
 
-1. 后端接口都有 `@PreAuthorize`（如 `wb:question:list`、`wb:paper:download`），登录账号需要有对应菜单权限，否则返回 403。
+1. 若后端按 RuoYi 习惯给 `/wrongbook/**` 加了 `@PreAuthorize`，需给登录账号分配对应菜单权限，否则返回 403。
 2. 登录验证码：`sql/ry_20260417.sql` 的 `sys_config` 里 `sys.account.captchaEnabled` 默认 `true`，本版登录只传账号密码，联调前需要改为 `false`。
-3. 下载文件名由客户端拼接（`paper_<id>_<时间戳>.pdf|.docx`），未解析 `Content-Disposition`；后端固定产出 `.docx`。
+3. 下载文件名由客户端拼接（`paper_<id>_<时间戳>.<pdf|docx>`），未解析 `Content-Disposition`；`format=word` 的实际文件后缀需与后端确认。
 4. 组卷返回的 `data.paperId` 用于跳转试卷详情；若返回缺失，客户端提示「试卷已生成」后返回上一页。
 
 ## 7. 页面与自测路径
@@ -188,6 +191,7 @@ harmony-wrongbook/
 沙箱内没有 DevEco Studio 与 HarmonyOS SDK，本工程**未经过编译与真机运行**，以下内容需重点验证：
 
 1. 工程能否 Sync / 编译通过（`build-profile.json5`、`hvigorfile.ts`、`module.json5` 按 API 12 规范手写）。
+2. 后端 `/wrongbook/**` 不在本仓库分支，`questionId` / `paperId` / `sortNo` / `includeAnswer` / 试卷明细嵌套 `question` / 下载文件格式均为按契约推断，需与后端实现核对。
 2. 工程未包含 hvigor 包装脚本，首次 Sync 若提示缺少 `hvigorw`，按 IDE 提示生成或用 DevEco 自带工具链构建。
 3. `cameraPicker.pick()` 在模拟器上可能不可用；用户取消时 `resultCode = -1`，代码按取消处理。
 4. Picker 返回的 `file://media/...` uri 用 `fileIo.openSync` 复制的兼容性；个别机型读取失败需改用 `photoAccessHelper.getAssets` 取 fd。

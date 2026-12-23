@@ -58,10 +58,6 @@ export interface SplitResponse {
 }
 
 /** 去手写请求参数，后端按表单参数接收 */
-export interface DeHandwritingBody {
-  imagePath: string;
-}
-
 /** 去手写返回的数据体（兼容 data 包装） */
 export interface DeHandwritingData {
   imagePath: string;
