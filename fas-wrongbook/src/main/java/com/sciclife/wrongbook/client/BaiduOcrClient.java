@@ -1,6 +1,7 @@
 package com.sciclife.wrongbook.client;
 
 import java.io.IOException;
+import java.net.ProxySelector;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -61,9 +62,15 @@ public class BaiduOcrClient
     public BaiduOcrClient(BaiduOcrProperties properties)
     {
         this.properties = properties;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofMillis(properties.getConnectTimeout()))
-                .build();
+        HttpClient.Builder builder = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(properties.getConnectTimeout()));
+        // 支持JVM代理参数（-Dhttps.proxyHost/-Dhttps.proxyPort），未配置代理时按默认直连
+        ProxySelector proxySelector = ProxySelector.getDefault();
+        if (proxySelector != null)
+        {
+            builder.proxy(proxySelector);
+        }
+        this.httpClient = builder.build();
     }
 
     /**
@@ -636,6 +643,24 @@ public class BaiduOcrClient
         String hint;
         switch (code)
         {
+            case 1:
+                hint = "百度服务未知错误";
+                break;
+            case 2:
+                hint = "百度服务暂不可用，请稍后重试";
+                break;
+            case 3:
+                hint = "不支持的接口";
+                break;
+            case 4:
+                hint = "请求总量超限";
+                break;
+            case 6:
+                hint = "无该接口权限（未开通或未购买），请到百度智能云控制台开通对应OCR服务";
+                break;
+            case 14:
+                hint = "IAM认证失败，请检查账号权限";
+                break;
             case 17:
                 hint = "当日调用量已超限";
                 break;
@@ -643,11 +668,18 @@ public class BaiduOcrClient
                 hint = "请求频率超限（QPS），请稍后重试";
                 break;
             case 19:
-                hint = "当日调用量已达上限";
+                hint = "调用总量已达上限";
+                break;
+            case 100:
+            case 216100:
+                hint = "请求参数不合法";
                 break;
             case 110:
             case 111:
                 hint = "access_token无效或已过期，请检查密钥配置";
+                break;
+            case 216200:
+                hint = "图片内容为空";
                 break;
             case 216201:
             case 282810:
@@ -656,11 +688,30 @@ public class BaiduOcrClient
             case 216202:
                 hint = "图片大小超出限制";
                 break;
+            case 216630:
+                hint = "图片识别失败，请更换清晰图片";
+                break;
             case 282003:
                 hint = "缺少必要参数";
                 break;
             case 282000:
                 hint = "百度服务内部错误，请稍后重试";
+                break;
+            case 282102:
+                hint = "未检测到目标，请确认图片包含完整试卷内容";
+                break;
+            case 282103:
+                hint = "接口权限不足，请检查账号是否开通该服务";
+                break;
+            case 282110:
+            case 282111:
+            case 282112:
+            case 282113:
+            case 282114:
+                hint = "图片URL不可访问或响应异常";
+                break;
+            case 283300:
+                hint = "返回结果解析失败";
                 break;
             default:
                 hint = "接口返回错误";
