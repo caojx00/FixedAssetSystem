@@ -12,10 +12,13 @@ export class OptionsStore {
 
   /** 只加载一次，失败不抛异常，静默使用兜底列表 */
   static ensureLoaded(): Promise<void> {
-    if (OptionsStore.loadTask === null) {
-      OptionsStore.loadTask = OptionsStore.doLoad();
+    const running: Promise<void> | null = OptionsStore.loadTask;
+    if (running !== null) {
+      return running;
     }
-    return OptionsStore.loadTask;
+    const created: Promise<void> = OptionsStore.doLoad();
+    OptionsStore.loadTask = created;
+    return created;
   }
 
   private static async doLoad(): Promise<void> {

@@ -45,7 +45,7 @@ export class Api {
     const text: string = await HttpClient.postJson('/login', body);
     const res = JSON.parse(text) as LoginResponse;
     Api.ensureOk(res.code, res.msg);
-    const token: string = res.token === undefined ? '' : res.token;
+    const token: string = res.token ?? '';
     if (token.length === 0) {
       throw new ApiError(-1, '登录成功但未返回 token');
     }
@@ -73,7 +73,7 @@ export class Api {
     const text: string = await HttpClient.postForm('/wrongbook/photo/deHandwriting', form);
     const res = JSON.parse(text) as DeHandwritingResponse;
     Api.ensureOk(res.code, res.msg);
-    const direct: string = res.imagePath === undefined ? '' : res.imagePath;
+    const direct: string = res.imagePath ?? '';
     if (direct.length > 0) {
       return direct;
     }
@@ -180,11 +180,12 @@ export class Api {
     const text: string = await HttpClient.getJson(path);
     const res = JSON.parse(text) as DictResponse;
     Api.ensureOk(res.code, res.msg);
-    const items: DictItem[] = res.data === undefined ? [] : res.data;
+    const items: DictItem[] = res.data ?? [];
     const options: string[] = [];
     for (let i = 0; i < items.length; i++) {
-      const label: string = items[i].dictLabel === undefined ? '' : items[i].dictLabel;
-      const value: string = items[i].dictValue === undefined ? '' : items[i].dictValue;
+      const item: DictItem = items[i];
+      const label: string = item.dictLabel ?? '';
+      const value: string = item.dictValue ?? '';
       const option: string = label.length > 0 ? label : value;
       if (option.length > 0 && options.indexOf(option) < 0) {
         options.push(option);
@@ -198,7 +199,7 @@ export class Api {
     if (code === 200) {
       return;
     }
-    const message: string = msg === undefined ? '' : msg;
+    const message: string = msg ?? '';
     throw new ApiError(code, message.length > 0 ? message : '请求失败');
   }
 }
