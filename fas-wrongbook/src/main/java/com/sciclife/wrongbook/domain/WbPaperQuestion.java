@@ -27,6 +27,9 @@ public class WbPaperQuestion implements Serializable
     /** 题目分值 */
     private BigDecimal score;
 
+    /** 本题作答空白高度（毫米），null表示沿用试卷全局值 */
+    private Integer gap;
+
     /** 错题明细，查询试卷详情时返回 */
     private WbQuestion question;
 
@@ -78,6 +81,16 @@ public class WbPaperQuestion implements Serializable
     public void setScore(BigDecimal score)
     {
         this.score = score;
+    }
+
+    public Integer getGap()
+    {
+        return gap;
+    }
+
+    public void setGap(Integer gap)
+    {
+        this.gap = gap;
     }
 
     public WbQuestion getQuestion()

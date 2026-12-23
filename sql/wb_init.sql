@@ -67,6 +67,7 @@ create table if not exists wb_paper (
   grade           varchar(32)     not null                 comment '年级',
   subject         varchar(32)     not null                 comment '科目',
   include_answer  char(1)         default '0'              comment '是否附答案（1是 0否）',
+  question_gap    int             not null default 10      comment '每题作答空白高度（毫米）',
   question_count  int             default 0                comment '题目数量',
   total_score     decimal(8,2)    default 0.00             comment '试卷总分',
   pdf_path        varchar(255)    default null             comment 'PDF访问路径',
@@ -91,6 +92,7 @@ create table if not exists wb_paper_question (
   question_id  bigint        not null                     comment '错题ID',
   sort_no      int           default 0                    comment '题目顺序（从1开始）',
   score        decimal(6,2)  default 0.00                 comment '题目分值',
+  gap          int           default null                 comment '本题作答空白高度（毫米），null沿用试卷全局值',
   primary key (id),
   unique key uk_wb_paper_question (paper_id, question_id),
   key idx_wb_paper_question_question (question_id)

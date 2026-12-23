@@ -1,10 +1,14 @@
 package com.sciclife.wrongbook.export;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
+import javax.imageio.ImageIO;
 import org.apache.poi.xwpf.usermodel.BreakType;
+import org.apache.poi.xwpf.usermodel.LineSpacingRule;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
@@ -21,21 +25,27 @@ import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
+import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.BaseFont;
 import com.lowagie.text.pdf.ColumnText;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfPageEventHelper;
 import com.lowagie.text.pdf.PdfWriter;
 import com.sciclife.common.exception.ServiceException;
 import com.sciclife.common.utils.StringUtils;
+import com.sciclife.wrongbook.constant.WbConstants;
 import com.sciclife.wrongbook.domain.WbPaper;
 import com.sciclife.wrongbook.domain.WbPaperQuestion;
 import com.sciclife.wrongbook.domain.WbQuestion;
+import com.sciclife.wrongbook.util.WbFileStorage;
 
 /**
- * 试卷文档导出：PDF（OpenPDF）与Word（POI XWPF）
+ * 试卷文档导出：PDF（OpenPDF）与Word（POI XWPF），题目按图片排版
  *
  * @author ruoyi
  */
@@ -56,12 +66,20 @@ public class WbPaperDocumentExporter
     /** A4纸张高度（twips） */
     private static final int PAGE_HEIGHT = 16838;
 
-    /** 题干开头的题号，导出时去掉避免与试卷题号重复 */
-    private static final java.util.regex.Pattern QUESTION_NUMBER_PREFIX = java.util.regex.Pattern
-            .compile("^\\s*[(（]?\\s*\\d{1,3}\\s*[.．、)）](?!\\d)\\s*");
+    /** Word版心宽度（EMU） */
+    private static final long WORD_CONTENT_WIDTH_EMU = (PAGE_WIDTH - 1247L * 2) * 635L;
+
+    /** Word版心高度（EMU） */
+    private static final long WORD_CONTENT_HEIGHT_EMU = (PAGE_HEIGHT - 1440L * 2) * 635L;
+
+    /** 毫米转磅 */
+    private static final float MM_TO_POINTS = 72f / 25.4f;
 
     @Autowired
     private WbPdfFontProvider pdfFontProvider;
+
+    @Autowired
+    private WbFileStorage wbFileStorage;
 
     /**
      * 生成PDF试卷
@@ -101,15 +119,16 @@ public class WbPaperDocumentExporter
             tip.setSpacingAfter(18f);
             document.add(tip);
 
-            Font bodyFont = new Font(baseFont, 12, Font.NORMAL);
-            Font numberFont = new Font(baseFont, 12, Font.BOLD);
-            Font scoreFont = new Font(baseFont, 10.5f, Font.NORMAL, java.awt.Color.DARK_GRAY);
-            for (int i = 0; i < items.size(); i++)
+            Font spacerFont = new Font(baseFont, 12, Font.NORMAL);
+            for (WbPaperQuestion item : items)
             {
-                WbPaperQuestion item = items.get(i);
-                String content = item.getQuestion() == null ? "" : StringUtils.defaultString(item.getQuestion().getContent());
-                addPdfBody(document, numberFont, scoreFont, bodyFont, i + 1, item.getScore(),
-                        stripQuestionNumber(content));
+                byte[] imageBytes = loadImage(item.getQuestion());
+                if (imageBytes == null)
+                {
+                    log.warn("试卷题目无可用图片，PDF中跳过，questionId={}", item.getQuestionId());
+                    continue;
+                }
+                addPdfQuestionImage(document, imageBytes, effectiveGap(paper, item), spacerFont);
             }
 
             if (WbPaper.INCLUDE_ANSWER_YES.equals(paper.getIncludeAnswer()))
@@ -126,11 +145,22 @@ public class WbPaperDocumentExporter
                 Font analysisFont = new Font(baseFont, 11, Font.NORMAL, java.awt.Color.DARK_GRAY);
                 for (int i = 0; i < items.size(); i++)
                 {
-                    WbPaperQuestion item = items.get(i);
-                    WbQuestion question = item.getQuestion();
-                    String answer = question == null ? "" : StringUtils.defaultString(question.getAnswer(), "略");
-                    addPdfAnswer(document, answerLabelFont, answerFont, i + 1, "答案：", answer);
-                    if (question != null && StringUtils.isNotEmpty(question.getAnalysis()))
+                    WbQuestion question = items.get(i).getQuestion();
+                    if (question == null)
+                    {
+                        continue;
+                    }
+                    boolean hasAnswer = StringUtils.isNotEmpty(question.getAnswer());
+                    boolean hasAnalysis = StringUtils.isNotEmpty(question.getAnalysis());
+                    if (!hasAnswer && !hasAnalysis)
+                    {
+                        continue;
+                    }
+                    if (hasAnswer)
+                    {
+                        addPdfAnswer(document, answerLabelFont, answerFont, i + 1, "答案：", question.getAnswer());
+                    }
+                    if (hasAnalysis)
                     {
                         addPdfAnswer(document, new Font(baseFont, 11, Font.BOLD), analysisFont, i + 1, "解析：",
                                 question.getAnalysis());
@@ -193,25 +223,15 @@ public class WbPaperDocumentExporter
             applyFont(tipRun, 10, false, "666666");
             tipRun.setText("姓名：____________    班级：____________    得分：____________");
 
-            for (int i = 0; i < items.size(); i++)
+            for (WbPaperQuestion item : items)
             {
-                WbPaperQuestion item = items.get(i);
-                String content = item.getQuestion() == null ? "" : StringUtils.defaultString(item.getQuestion().getContent());
-                XWPFParagraph paragraph = document.createParagraph();
-                paragraph.setSpacingAfter(160);
-                paragraph.setSpacingBetween(1.35);
-
-                XWPFRun numberRun = paragraph.createRun();
-                applyFont(numberRun, 12, true, null);
-                numberRun.setText((i + 1) + "．");
-
-                XWPFRun scoreRun = paragraph.createRun();
-                applyFont(scoreRun, 10, false, "666666");
-                scoreRun.setText("（" + formatScore(item.getScore()) + "分）");
-
-                XWPFRun contentRun = paragraph.createRun();
-                applyFont(contentRun, 12, false, null);
-                addMultilineText(contentRun, stripQuestionNumber(content));
+                byte[] imageBytes = loadImage(item.getQuestion());
+                if (imageBytes == null)
+                {
+                    log.warn("试卷题目无可用图片，Word中跳过，questionId={}", item.getQuestionId());
+                    continue;
+                }
+                addWordQuestionImage(document, imageBytes, effectiveGap(paper, item));
             }
 
             if (WbPaper.INCLUDE_ANSWER_YES.equals(paper.getIncludeAnswer()))
@@ -228,21 +248,30 @@ public class WbPaperDocumentExporter
 
                 for (int i = 0; i < items.size(); i++)
                 {
-                    WbPaperQuestion item = items.get(i);
-                    WbQuestion question = item.getQuestion();
-                    String answer = question == null ? "" : StringUtils.defaultString(question.getAnswer(), "略");
-
-                    XWPFParagraph answerParagraph = document.createParagraph();
-                    answerParagraph.setSpacingAfter(80);
-                    answerParagraph.setSpacingBetween(1.3);
-                    XWPFRun answerLabelRun = answerParagraph.createRun();
-                    applyFont(answerLabelRun, 12, true, null);
-                    answerLabelRun.setText((i + 1) + "．答案：");
-                    XWPFRun answerRun = answerParagraph.createRun();
-                    applyFont(answerRun, 12, false, null);
-                    addMultilineText(answerRun, answer);
-
-                    if (question != null && StringUtils.isNotEmpty(question.getAnalysis()))
+                    WbQuestion question = items.get(i).getQuestion();
+                    if (question == null)
+                    {
+                        continue;
+                    }
+                    boolean hasAnswer = StringUtils.isNotEmpty(question.getAnswer());
+                    boolean hasAnalysis = StringUtils.isNotEmpty(question.getAnalysis());
+                    if (!hasAnswer && !hasAnalysis)
+                    {
+                        continue;
+                    }
+                    if (hasAnswer)
+                    {
+                        XWPFParagraph answerParagraph = document.createParagraph();
+                        answerParagraph.setSpacingAfter(80);
+                        answerParagraph.setSpacingBetween(1.3);
+                        XWPFRun answerLabelRun = answerParagraph.createRun();
+                        applyFont(answerLabelRun, 12, true, null);
+                        answerLabelRun.setText((i + 1) + "．答案：");
+                        XWPFRun answerRun = answerParagraph.createRun();
+                        applyFont(answerRun, 12, false, null);
+                        addMultilineText(answerRun, question.getAnswer());
+                    }
+                    if (hasAnalysis)
                     {
                         XWPFParagraph analysisParagraph = document.createParagraph();
                         analysisParagraph.setSpacingAfter(120);
@@ -267,6 +296,142 @@ public class WbPaperDocumentExporter
     }
 
     /**
+     * 在PDF中按版心宽度放置题目图片，并在图片后留出作答空白
+     *
+     * @param document PDF文档
+     * @param imageBytes 图片字节
+     * @param gap 作答空白（毫米）
+     * @param spacerFont 空白占位字体
+     * @throws Exception 导出异常
+     */
+    private void addPdfQuestionImage(Document document, byte[] imageBytes, int gap, Font spacerFont) throws Exception
+    {
+        Image image = Image.getInstance(imageBytes);
+        float contentWidth = document.right() - document.left();
+        float contentHeight = document.top() - document.bottom();
+        float width = contentWidth;
+        float height = image.getHeight() * width / image.getWidth();
+        if (height > contentHeight)
+        {
+            height = contentHeight;
+            width = image.getWidth() * height / image.getHeight();
+        }
+        image.scaleAbsolute(width, height);
+        image.setAlignment(Element.ALIGN_CENTER);
+        document.add(image);
+
+        if (gap > 0)
+        {
+            // 固定高度的无边框表格行占位，保证毫米数准确且页底空间不足时整体换页
+            PdfPTable gapTable = new PdfPTable(1);
+            gapTable.setWidthPercentage(100f);
+            gapTable.setSplitLate(true);
+            PdfPCell gapCell = new PdfPCell(new Phrase(" ", spacerFont));
+            gapCell.setBorder(Rectangle.NO_BORDER);
+            gapCell.setPadding(0f);
+            gapCell.setFixedHeight(gap * MM_TO_POINTS);
+            gapTable.addCell(gapCell);
+            document.add(gapTable);
+        }
+    }
+
+    /**
+     * 在Word中按版心宽度放置题目图片，并在图片后留出作答空白
+     *
+     * @param document Word文档
+     * @param imageBytes 图片字节
+     * @param gap 作答空白（毫米）
+     * @throws Exception 导出异常
+     */
+    private void addWordQuestionImage(XWPFDocument document, byte[] imageBytes, int gap) throws Exception
+    {
+        BufferedImage buffered = ImageIO.read(new ByteArrayInputStream(imageBytes));
+        if (buffered == null || buffered.getWidth() <= 0 || buffered.getHeight() <= 0)
+        {
+            log.warn("试卷题目图片无法解析，Word中跳过");
+            return;
+        }
+        long width = WORD_CONTENT_WIDTH_EMU;
+        long height = Math.round(buffered.getHeight() * (double) width / buffered.getWidth());
+        if (height > WORD_CONTENT_HEIGHT_EMU)
+        {
+            height = WORD_CONTENT_HEIGHT_EMU;
+            width = Math.round(buffered.getWidth() * (double) height / buffered.getHeight());
+        }
+
+        XWPFParagraph paragraph = document.createParagraph();
+        paragraph.setAlignment(ParagraphAlignment.CENTER);
+        paragraph.setSpacingBefore(0);
+        paragraph.setSpacingAfter(0);
+        XWPFRun run = paragraph.createRun();
+        run.addPicture(new ByteArrayInputStream(imageBytes), pictureType(imageBytes), "question",
+                (int) width, (int) height);
+
+        if (gap > 0)
+        {
+            // 固定行高的空段落，保证作答空白不被页底裁掉
+            XWPFParagraph gapParagraph = document.createParagraph();
+            gapParagraph.setSpacingBefore(0);
+            gapParagraph.setSpacingAfter(0);
+            gapParagraph.setSpacingBetween(gap * MM_TO_POINTS, LineSpacingRule.EXACT);
+            gapParagraph.createRun().setText(" ");
+        }
+    }
+
+    /**
+     * 读取题目图片，优先去手写图，其次原图
+     *
+     * @param question 错题
+     * @return 图片字节，不可用时返回null
+     */
+    private byte[] loadImage(WbQuestion question)
+    {
+        if (question == null)
+        {
+            return null;
+        }
+        byte[] bytes = readImage(question.getCleanImage());
+        if (bytes == null)
+        {
+            bytes = readImage(question.getOriginalImage());
+        }
+        return bytes;
+    }
+
+    private byte[] readImage(String path)
+    {
+        if (StringUtils.isEmpty(path))
+        {
+            return null;
+        }
+        try
+        {
+            return wbFileStorage.read(path);
+        }
+        catch (RuntimeException e)
+        {
+            log.warn("试卷图片读取失败，已跳过：{}", path);
+            return null;
+        }
+    }
+
+    /**
+     * 取本题实际作答空白：单题设置优先，否则用试卷全局值
+     *
+     * @param paper 试卷
+     * @param item 题目关联
+     * @return 毫米
+     */
+    private int effectiveGap(WbPaper paper, WbPaperQuestion item)
+    {
+        if (item.getGap() != null)
+        {
+            return item.getGap();
+        }
+        return paper.getQuestionGap() == null ? WbConstants.DEFAULT_QUESTION_GAP : paper.getQuestionGap();
+    }
+
+    /**
      * 试卷标题下的说明信息
      *
      * @param paper 试卷
@@ -284,26 +449,6 @@ public class WbPaperDocumentExporter
             text.append("    备注：").append(paper.getRemark());
         }
         return text.toString();
-    }
-
-    private void addPdfBody(Document document, Font numberFont, Font scoreFont, Font bodyFont, int index,
-            BigDecimal score, String content) throws Exception
-    {
-        String[] lines = StringUtils.defaultString(content).split("\r?\n", -1);
-        Paragraph first = new Paragraph();
-        first.add(new Chunk(index + "．", numberFont));
-        first.add(new Chunk("（" + formatScore(score) + "分）", scoreFont));
-        first.add(new Chunk(lines.length > 0 ? lines[0] : "", bodyFont));
-        first.setLeading(22f);
-        first.setSpacingAfter(lines.length > 1 ? 0f : 14f);
-        document.add(first);
-        for (int i = 1; i < lines.length; i++)
-        {
-            Paragraph paragraph = new Paragraph(lines[i], bodyFont);
-            paragraph.setLeading(22f);
-            paragraph.setSpacingAfter(i == lines.length - 1 ? 14f : 0f);
-            document.add(paragraph);
-        }
     }
 
     private void addPdfAnswer(Document document, Font labelFont, Font textFont, int index, String label, String text)
@@ -382,19 +527,13 @@ public class WbPaperDocumentExporter
         }
     }
 
-    /**
-     * 去掉题干开头自带的题号
-     *
-     * @param content 题干
-     * @return 题干
-     */
-    private String stripQuestionNumber(String content)
+    private int pictureType(byte[] imageBytes)
     {
-        if (StringUtils.isEmpty(content))
+        if (imageBytes.length > 1 && (imageBytes[0] & 0xFF) == 0xFF && (imageBytes[1] & 0xFF) == 0xD8)
         {
-            return StringUtils.defaultString(content);
+            return XWPFDocument.PICTURE_TYPE_JPEG;
         }
-        return QUESTION_NUMBER_PREFIX.matcher(content).replaceFirst("");
+        return XWPFDocument.PICTURE_TYPE_PNG;
     }
 
     /**

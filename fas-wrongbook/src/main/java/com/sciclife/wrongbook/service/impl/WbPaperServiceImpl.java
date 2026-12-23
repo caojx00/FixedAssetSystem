@@ -63,6 +63,7 @@ public class WbPaperServiceImpl implements IWbPaperService
         String grade = normalizeRequired("年级", request.getGrade(), WbConstants.GRADES);
         String subject = normalizeSubject(grade, request.getSubject());
         String includeAnswer = normalizeIncludeAnswer(request.getIncludeAnswer());
+        Integer questionGap = normalizeQuestionGap(request.getQuestionGap());
         List<WbPaperItem> orderedItems = orderItems(request.getQuestions());
 
         Set<Long> questionIds = new LinkedHashSet<Long>();
@@ -102,16 +103,24 @@ public class WbPaperServiceImpl implements IWbPaperService
 
         BigDecimal totalScore = BigDecimal.ZERO;
         List<WbPaperQuestion> relations = new ArrayList<WbPaperQuestion>();
+        int skipped = 0;
         for (int i = 0; i < orderedItems.size(); i++)
         {
             WbPaperItem item = orderedItems.get(i);
+            WbQuestion question = questionMap.get(item.getQuestionId());
+            if (!hasUsableImage(question))
+            {
+                skipped++;
+                continue;
+            }
             BigDecimal score = item.getScore() == null ? WbConstants.DEFAULT_SCORE
                     : item.getScore().setScale(2, RoundingMode.HALF_UP);
             WbPaperQuestion relation = new WbPaperQuestion();
             relation.setQuestionId(item.getQuestionId());
-            relation.setSortNo(i + 1);
+            relation.setSortNo(relations.size() + 1);
             relation.setScore(score);
-            relation.setQuestion(questionMap.get(item.getQuestionId()));
+            relation.setGap(normalizeItemGap(item.getGap()));
+            relation.setQuestion(question);
             relations.add(relation);
             totalScore = totalScore.add(score);
         }
@@ -121,6 +130,8 @@ public class WbPaperServiceImpl implements IWbPaperService
         paper.setGrade(grade);
         paper.setSubject(subject);
         paper.setIncludeAnswer(includeAnswer);
+        paper.setQuestionGap(questionGap);
+        paper.setSkippedCount(skipped);
         paper.setQuestionCount(relations.size());
         paper.setTotalScore(totalScore.setScale(2, RoundingMode.HALF_UP));
         paper.setCreateBy(createBy);
@@ -174,6 +185,15 @@ public class WbPaperServiceImpl implements IWbPaperService
             throw new ServiceException("试卷不存在或已删除");
         }
         paper.setQuestions(wbPaperQuestionMapper.selectWbPaperQuestionByPaperId(paperId));
+        Integer globalGap = paper.getQuestionGap() == null ? WbConstants.DEFAULT_QUESTION_GAP
+                : paper.getQuestionGap();
+        for (WbPaperQuestion question : paper.getQuestions())
+        {
+            if (question.getGap() == null)
+            {
+                question.setGap(globalGap);
+            }
+        }
         return paper;
     }
 
@@ -307,6 +327,49 @@ public class WbPaperServiceImpl implements IWbPaperService
             throw new ServiceException("是否附答案只能传 0 或 1");
         }
         return trimmed;
+    }
+
+    private Integer normalizeQuestionGap(Integer questionGap)
+    {
+        if (questionGap == null)
+        {
+            return WbConstants.DEFAULT_QUESTION_GAP;
+        }
+        if (questionGap < 0 || questionGap > WbConstants.MAX_QUESTION_GAP)
+        {
+            throw new ServiceException("题目间隔需在0-" + WbConstants.MAX_QUESTION_GAP + "毫米之间");
+        }
+        return questionGap;
+    }
+
+    private Integer normalizeItemGap(Integer gap)
+    {
+        if (gap != null && (gap < 0 || gap > WbConstants.MAX_QUESTION_GAP))
+        {
+            throw new ServiceException("单题间隔需在0-" + WbConstants.MAX_QUESTION_GAP + "毫米之间");
+        }
+        return gap;
+    }
+
+    private boolean hasUsableImage(WbQuestion question)
+    {
+        return question != null && (isReadable(question.getCleanImage()) || isReadable(question.getOriginalImage()));
+    }
+
+    private boolean isReadable(String path)
+    {
+        if (StringUtils.isEmpty(path))
+        {
+            return false;
+        }
+        try
+        {
+            return wbFileStorage.resolve(path).isFile();
+        }
+        catch (RuntimeException e)
+        {
+            return false;
+        }
     }
 
     private String normalizeSubject(String grade, String value)

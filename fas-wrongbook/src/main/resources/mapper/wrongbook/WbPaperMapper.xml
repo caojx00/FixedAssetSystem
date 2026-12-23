@@ -10,6 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="grade"         column="grade"          />
 		<result property="subject"       column="subject"        />
 		<result property="includeAnswer" column="include_answer" />
+		<result property="questionGap"   column="question_gap"   />
 		<result property="questionCount" column="question_count" />
 		<result property="totalScore"    column="total_score"    />
 		<result property="pdfPath"       column="pdf_path"       />
@@ -23,7 +24,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</resultMap>
 
 	<sql id="selectWbPaperVo">
-		select paper_id, title, grade, subject, include_answer, question_count, total_score, pdf_path, word_path,
+		select paper_id, title, grade, subject, include_answer, question_gap, question_count, total_score, pdf_path, word_path,
 		       dept_id, create_by, create_time, update_by, update_time, remark
 		from wb_paper
 	</sql>
@@ -61,6 +62,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			grade,
 			subject,
 			include_answer,
+			question_gap,
 			question_count,
 			total_score,
 			<if test="pdfPath != null and pdfPath != ''">pdf_path,</if>
@@ -74,6 +76,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			#{grade},
 			#{subject},
 			#{includeAnswer},
+			#{questionGap},
 			#{questionCount},
 			#{totalScore},
 			<if test="pdfPath != null and pdfPath != ''">#{pdfPath},</if>
@@ -92,6 +95,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="grade != null and grade != ''">grade = #{grade},</if>
 			<if test="subject != null and subject != ''">subject = #{subject},</if>
 			<if test="includeAnswer != null and includeAnswer != ''">include_answer = #{includeAnswer},</if>
+			<if test="questionGap != null">question_gap = #{questionGap},</if>
 			<if test="questionCount != null">question_count = #{questionCount},</if>
 			<if test="totalScore != null">total_score = #{totalScore},</if>
 			<if test="pdfPath != null">pdf_path = #{pdfPath},</if>

@@ -35,6 +35,12 @@ public class WbPaper extends BaseEntity
     /** 是否附答案（1是 0否） */
     private String includeAnswer;
 
+    /** 每题作答空白高度（毫米） */
+    private Integer questionGap;
+
+    /** 因无可用图片而跳过的题目数量，仅生成响应返回 */
+    private Integer skippedCount;
+
     /** 题目数量 */
     private Integer questionCount;
 
@@ -102,6 +108,26 @@ public class WbPaper extends BaseEntity
     public void setIncludeAnswer(String includeAnswer)
     {
         this.includeAnswer = includeAnswer;
+    }
+
+    public Integer getQuestionGap()
+    {
+        return questionGap;
+    }
+
+    public void setQuestionGap(Integer questionGap)
+    {
+        this.questionGap = questionGap;
+    }
+
+    public Integer getSkippedCount()
+    {
+        return skippedCount;
+    }
+
+    public void setSkippedCount(Integer skippedCount)
+    {
+        this.skippedCount = skippedCount;
     }
 
     public Integer getQuestionCount()
